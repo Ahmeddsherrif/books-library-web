@@ -1,0 +1,161 @@
+/* Reading view: quiet chrome around the page. Loaded last, so it refines the earlier reader styles. */
+#reader { --surface: #101115; --edge: #22242b; --soft-text: #9aa0ab; }
+
+#reader header { gap: 6px; min-height: 58px; padding: 8px 14px; border-bottom: 0; }
+#reader .rtitle { min-width: 0; margin-left: 6px; margin-right: auto; }
+#reader #bookTitle { display: block; font-size: 14.5px; font-weight: 650; letter-spacing: -.005em; }
+#reader #readInfo { color: var(--soft-text); font-size: 12px; font-variant-numeric: tabular-nums; }
+#reader .rbtn { border-radius: 10px; }
+#reader header select { height: 36px; border: 1px solid transparent; border-radius: 10px; background-color: var(--surface); font-size: 13px; color: var(--soft-text); }
+#reader header select:hover { border-color: var(--edge); color: var(--text); }
+#reader #readProgress { height: 2px; background: var(--edge); }
+
+/* Open books: cover, title and place, with reading progress along the foot. */
+#openTabs { gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--edge); }
+#openTabs .otab { position: relative; flex: 0 1 260px; min-width: 170px; overflow: hidden; border: 1px solid transparent; border-radius: 12px; background: transparent; transition: background-color .15s, border-color .15s; }
+#openTabs .otab:hover { background: var(--surface); }
+#openTabs .otab.on { background: #17191f; border-color: var(--edge); box-shadow: 0 6px 18px #0009; }
+#openTabs .otab::after { content: ''; position: absolute; left: 10px; bottom: 0; width: calc((100% - 20px) * var(--p, 0)); height: 2px; border-radius: 2px; background: var(--accent); opacity: .45; }
+#openTabs .otab.on::after { opacity: 1; }
+#openTabs .otab button { min-height: 46px; translate: none; scale: none; }
+#openTabs .go { align-items: center; gap: 10px; padding: 6px 2px 6px 8px; }
+#openTabs .mini { width: 24px; height: 34px; border-radius: 4px; font-size: 11px; }
+#openTabs .what { gap: 1px; text-align: left; }
+#openTabs .what span { font-size: 12.5px; line-height: 1.35; }
+#openTabs .what small { font-size: 11px; font-weight: 400; }
+#openTabs .x { flex: none; width: 28px; min-height: 28px !important; margin-right: 6px; padding: 0; border-radius: 8px; font-size: 16px; opacity: 0; }
+#openTabs .otab:is(:hover, .on, :focus-within) .x { opacity: 1; }
+#openTabs .x:hover { background: #ffffff14; color: var(--text); }
+@media (pointer: coarse) { #openTabs .x { opacity: 1; } }
+
+/* Side panel */
+#readerBody aside { background: var(--surface); border-right: 1px solid var(--edge); }
+@media (min-width: 901px) { #readerBody aside { margin: 10px 0 10px 10px; border: 1px solid var(--edge); border-radius: 16px; } }
+#readerBody aside .tabs { background: #07080a; border: 0; }
+#readerBody aside .tabs button { border: 0; border-radius: 9px; background: none; font-size: 12.5px; color: var(--soft-text); }
+#readerBody aside .tabs button.on { background: #1d2027; color: var(--text); }
+#tocFilter, #findInput { height: 38px; background: #07080a; border-color: transparent; }
+#tocFilter:focus, #findInput:focus { border-color: var(--accent); outline: 0; }
+#readerBody .toc-actions button { border: 0; background: none; font-size: 12px; color: var(--soft-text); }
+#readerBody li button.here { box-shadow: inset 2px 0 var(--accent); }
+
+/* The page on its desk */
+#reader #pages { scrollbar-width: thin; scrollbar-color: #2b2e36 transparent; }
+#reader #pages[data-theme] .page { border-radius: 10px; box-shadow: 0 0 0 1px #ffffff0d, 0 18px 48px -12px #000; margin-bottom: 24px; }
+#reader #pages[data-theme="dark"] { background: #0a0b0e; }
+#reader #pages[data-theme="black"] { background: #000; }
+#reader #pages[data-theme="black"] .page { box-shadow: 0 0 0 1px #ffffff0f; }
+#reader #pages[data-theme="sepia"] { background: #100d08; }
+
+/* Page controls */
+#reader #dock { bottom: 20px; gap: 2px; padding: 6px 10px; border: 1px solid #ffffff14; border-radius: 18px; background: #17191fd9; backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 16px 40px #000b; }
+#dock .rbtn { min-width: 34px; height: 34px; border-radius: 10px; }
+#dock #pageInput { width: 58px; height: 32px; text-align: center; border: 0; border-radius: 8px; background: #00000080; font-variant-numeric: tabular-nums; }
+#dock #pageCount { color: var(--soft-text); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#dock #scrub { accent-color: var(--accent); }
+#dock .sep { width: 1px; height: 20px; margin: 0 6px; background: #ffffff1a; }
+@media (max-width: 600px) { #reader header { padding: 8px; } #openTabs { padding: 6px 8px; } #reader #dock { bottom: 8px; padding: 4px 6px; } }
+
+/* open-book tabs on top, add button, book picker, opening progress */
+#openTabs .oadd { flex: none; align-self: center; width: 36px; height: 36px; padding: 0; border-radius: 10px; font-size: 20px; }
+#openPicker { width: min(560px, calc(100vw - 24px)); height: min(600px, 80dvh); padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #0f1013; color: var(--text); }
+#openPicker[open] { display: flex; flex-direction: column; gap: 10px; }
+#openPicker::backdrop { background: #000a; }
+#openPicker .oresults { flex: 1; overflow-y: auto; }
+#openPicker .oresults button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 8px; border: 0; background: none; text-align: left; }
+#openPicker .oresults button:hover { background: #ffffff0f; }
+#openPicker .mini { flex: none; display: grid; place-items: center; width: 30px; height: 42px; border-radius: 5px; background: #1d2027 center / cover; }
+#openPicker .what { display: grid; min-width: 0; }
+#openPicker small { color: var(--muted); }
+#reader { position: relative; }
+#opening { position: absolute; z-index: 40; left: 50%; top: 50%; translate: -50% -50%; display: grid; gap: 12px; width: min(380px, 85vw); padding: 22px; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: #0f1013; }
+#opening progress { width: 100%; accent-color: var(--accent); }
+#opening small { color: var(--muted); }
+
+/* bookmarks: add button and cards */
+#readerBody #bookmarks { list-style: none; margin: 0; padding: 4px 0; }
+#bookmarks li { margin: 0 0 8px; }
+#bookmarks li[data-page] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px; border: 1px solid #20232b; border-radius: 14px; background: #15171c; transition: border-color .15s; }
+#bookmarks li[data-page]:hover { border-color: #333947; }
+#bookmarks li.here { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+#bookmarks button { border: 0; background: none; text-align: left; translate: none; }
+#bookmarks .bm-add { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); }
+#bookmarks .bm-add.saved { background: var(--soft); color: var(--accent); }
+#bookmarks .bm-add span:last-child, #bookmarks .bm-text { display: grid; min-width: 0; }
+#bookmarks .bm-add small { opacity: .75; font-size: 11.5px; }
+#bookmarks .bm-add.saved svg { fill: currentColor; }
+#bookmarks .bm-go { display: flex; align-items: center; gap: 10px; padding: 2px; min-width: 0; }
+#bookmarks .bm-num { flex: none; display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; background: var(--soft); color: var(--accent); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+#bookmarks .bm-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+#bookmarks .bm-text small { color: var(--muted); font-size: 11.5px; }
+#bookmarks .bm-del { width: 28px; height: 28px; padding: 0; text-align: center; border-radius: 8px; color: var(--muted); font-size: 17px; }
+#bookmarks .bm-del:hover { background: #ffffff12; color: var(--danger); }
+#bookmarks li input { grid-column: 1 / -1; width: 100%; margin: 6px 0 0; padding: 7px 10px; border: 1px solid transparent; border-radius: 9px; background: #0000004d; font-size: 12.5px; }
+#bookmarks li input:focus { border-color: var(--accent); outline: 0; }
+#bookmarks .bm-empty { padding: 14px 8px; text-align: center; color: var(--muted); font-size: 12.5px; }
+/* right-click menu */
+.ctx .ctx-quick button.on { background: var(--soft); color: var(--accent); }
+.ctx .ctx-quick button.on .mi { color: inherit; }
+.ctx .ctx-quick button.on svg { fill: currentColor; }
+.ctx .ctx-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 2px 0 4px; }
+.ctx .ctx-colors button { flex-direction: column; justify-content: center; height: 54px; gap: 5px; font-size: 11px; }
+.ctx .ctx-colors button.on { background: var(--soft); color: var(--accent); }
+.ctx-colors i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #ffffff40; }
+.ctx-colors .sw-dark { background: #2a2c31; } .ctx-colors .sw-black { background: #000; } .ctx-colors .sw-sepia { background: #5a4630; }
+
+/* ---------- one-row header: navigation | open books | view and actions ---------- */
+#reader header { min-height: 56px; padding: 6px 10px; gap: 10px; }
+#reader header .hgroup { display: flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--edge); border-radius: 14px; background: var(--surface); }
+#reader header .hgroup .rbtn { min-width: 36px; height: 36px; border-radius: 10px; }
+#tabsBtn[aria-pressed="true"], #viewBtn[aria-expanded="true"] { background: #1d2027; color: var(--text); }
+#reader header #openTabs { flex: 1; min-width: 0; gap: 6px; padding: 0; border: 0; }
+#reader header #openTabs[hidden] { display: none; }
+#reader #openTabs .otab { flex: 0 1 250px; min-width: 150px; }
+#reader #openTabs .otab button { min-height: 42px; }
+#reader #openTabs .go { padding-block: 4px; }
+#reader #openTabs .mini { width: 22px; height: 30px; }
+#reader #openTabs .x { display: grid; place-items: center; align-self: center; flex: none; width: 24px; height: 24px; min-width: 24px; min-height: 24px !important; margin: 0 8px 0 4px; padding: 0; border-radius: 7px; line-height: 0; }
+#reader #openTabs .x svg { display: block; }
+#reader #openTabs .oadd { width: 34px; height: 34px; }
+#reader header .rtitle { display: none; }
+#reader header #openTabs[hidden] + .rtitle { display: block; flex: 1; }
+#viewMenu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 10px; display: grid; gap: 14px; width: 290px; max-width: calc(100vw - 20px); padding: 14px; border: 1px solid var(--edge); border-radius: 16px; background: #15171cf5; box-shadow: 0 18px 48px #000c; }
+#viewMenu[hidden] { display: none; }
+#viewMenu section { display: grid; gap: 7px; }
+#viewMenu h4 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--soft-text); }
+#viewMenu .seg-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: #0a0b0e; }
+#viewMenu .seg-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 6px 2px; border: 0; border-radius: 9px; background: none; font-size: 12px; color: var(--soft-text); }
+#viewMenu .seg-row button:hover { color: var(--text); background: #ffffff0a; }
+#viewMenu .seg-row button.on { background: var(--soft); color: var(--accent); font-weight: 600; }
+.sw { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid #ffffff26; font: normal 600 13px Georgia, serif; }
+.sw-light { background: #fff; color: #111; } .sw-dark { background: #1b1b1b; color: #ddd; } .sw-black { background: #000; color: #ccc; } .sw-sepia { background: #15110b; color: #d8b98a; }
+.ctx .ctx-colors { grid-template-columns: repeat(4, 1fr); }
+.ctx-colors .sw-light { background: #fff; }
+#reader #pages[data-theme="light"] { background: #d9dbe0; }
+#reader #pages[data-theme="light"] .page { background: #fff; box-shadow: 0 2px 14px #0003; }
+#reader #pages[data-theme="light"] canvas { filter: none; }
+#modeBtn .sun, #reader:has(#pages[data-theme="light"]) #modeBtn .moon { display: none; }
+#reader:has(#pages[data-theme="light"]) #modeBtn .sun { display: block; }
+#modeBtn .moon { display: block; }
+@media (max-width: 600px) {
+  #reader header { gap: 5px; padding: 5px 6px; }
+  #reader header .hgroup { padding: 1px; gap: 0; }
+  #reader header .hgroup .rbtn { min-width: 30px; padding: 0 3px; }
+  #reader #openTabs .otab { min-width: 118px; }
+  #reader #openTabs .mini { display: none; }
+}
+
+/* The whole top bar can be hidden, and always is across all monitors. It slides in over the page when asked for. */
+#reader:is(.tabs-off, .spanned):not(.focus) > header { position: absolute; top: 0; left: 0; right: 0; z-index: 40; translate: 0 -110%; visibility: hidden; transition: translate .18s, visibility .18s; }
+#reader:is(.tabs-off, .spanned).bar-peek:not(.focus) > header { translate: 0; visibility: visible; box-shadow: 0 10px 30px #000a; }
+#barShow { display: none; position: absolute; top: 6px; left: 12px; z-index: 39; place-items: center; width: 34px; height: 26px; padding: 0; border: 1px solid #ffffff26; border-radius: 9px; background: #17191fd9; color: #c9ced8; opacity: .3; }
+#barShow:hover, #barShow:focus-visible { opacity: 1; }
+#reader:is(.tabs-off, .spanned):not(.focus):not(.bar-peek) > #barShow { display: grid; }
+#reader #pages:focus, #reader #pages:focus-visible { outline: none; }
+/* The reopen arrow: a small tab on the top edge, centred over the pages and clear of the side panel. */
+#reader #barShow { top: 0; left: 50%; translate: -50% 0; width: 56px; height: 18px; border-top: 0; border-radius: 0 0 10px 10px; }
+@media (min-width: 901px) { #reader.side-open #barShow { left: calc(50% + 155px); } }
+
+/* Smooth zoom and scroll: a page's insides never force the rest to be laid out again. */
+#reader #pages .page { contain: strict; }
+#reader #pages.zooming .textLayer { display: none; }

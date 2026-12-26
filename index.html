@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com; worker-src 'self' blob:">
+  <title>Books Library</title>
+  <link rel="stylesheet" href="pdfjs/legacy/web/pdf_viewer.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="logs.css">
+  <link rel="stylesheet" href="shelf.css">
+  <link rel="stylesheet" href="library.css">
+  <link rel="stylesheet" href="sidebar.css">
+  <link rel="stylesheet" href="toolbar.css">
+  <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="stats.css">
+  <link rel="stylesheet" href="sync.css">
+  <link rel="stylesheet" href="calm.css">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+  <section id="library">
+    <aside>
+      <div class="side-scroll">
+        <nav id="filters"></nav>
+        <details class="sec" id="secCategories" open>
+          <summary><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Categories</span><button type="button" id="addCategory" title="New category" aria-label="New category">+</button></summary>
+          <nav id="categories"></nav>
+        </details>
+        <form id="newCategory" class="shut"><input placeholder="Name, then Enter" aria-label="New category" maxlength="40"><button aria-label="Add category">Add</button></form>
+        <details class="sec" id="secStatus" open>
+          <summary><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Status</span></summary>
+          <nav id="statuses" aria-label="Reading progress"></nav>
+        </details>
+        <details class="sec" id="secLabels" open>
+          <summary><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Labels</span><button type="button" id="manageLabels" title="Manage labels" aria-label="Manage labels">+</button></summary>
+          <div id="tags"></div>
+        </details>
+
+      </div>
+      <div class="dock">
+        <nav id="activity" aria-label="Activity"><button id="statsBtn" class="navbtn"><span class="label">Statistics</span></button></nav>
+        <nav id="manage" aria-label="Storage"><div id="trashSlot"></div></nav>
+      </div>
+      <div id="uploadPanel" role="status" hidden>
+        <div class="up-head"><strong id="upTitle"></strong><span id="upPercent"></span><button id="upClose" aria-label="Dismiss" hidden>×</button></div>
+        <progress id="upBar" max="1" value="0"></progress>
+        <div id="upFile" class="muted"></div>
+      </div>
+      <div class="side-foot">
+        <button id="open-logs" class="iconbtn" title="Activity log" aria-label="Activity log"></button>
+        <span class="netstate"><small id="connState">Not connected</small></span>
+        <button id="settingsBtn" class="iconbtn gear" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.700.7l-.200.4a2 2 0 0 0 .700 2.700l.200.1a2 2 0 0 1 1 1.700v.500a2 2 0 0 1-1 1.700l-.200.1a2 2 0 0 0-.700 2.700l.200.4a2 2 0 0 0 2.700.7l.200-.1a2 2 0 0 1 2 0l.400.3a2 2 0 0 1 1 1.700v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.700l.400-.3a2 2 0 0 1 2 0l.200.1a2 2 0 0 0 2.700-.7l.200-.4a2 2 0 0 0-.700-2.700l-.200-.1a2 2 0 0 1-1-1.700v-.500a2 2 0 0 1 1-1.700l.200-.1a2 2 0 0 0 .700-2.700l-.200-.4a2 2 0 0 0-2.700-.7l-.200.1a2 2 0 0 1-2 0l-.400-.3a2 2 0 0 1-1-1.700V4a2 2 0 0 0-2-2z"/></svg><i></i></button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button id="navBtn" class="only-narrow" aria-label="Filters">☰</button>
+        <button type="button" id="sideToggle" title="Hide sidebar (Ctrl+B)" aria-label="Show or hide sidebar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM9 4v16"/></svg></button>
+        <div class="ptitle"><h2 id="viewTitle">All books</h2><p id="viewSub"></p></div>
+        <label class="search"><input id="search" type="search" placeholder="Search title, author, tag" aria-label="Search"><kbd>/</kbd></label>
+        <select id="sort" aria-label="Sort books">
+          <option value="recent">Recently read</option>
+          <option value="title">Title</option>
+          <option value="added">Date added</option>
+        </select>
+        <div id="syncPill" data-state="connecting">
+          <button type="button" id="refresh" title="Sync now"><span class="sp-text" role="status"><b class="sp-title">Connecting…</b><small class="sp-hint">To Google Drive</small></span></button>
+        </div>
+        <div class="drivebar" role="group" aria-label="Drive folder">
+          <button type="button" id="driveGo" title="Open Drive folder" aria-label="Open Drive folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Drive</span></button>
+          <button type="button" id="driveLink" title="Copy Drive folder link" aria-label="Copy Drive folder link"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button>
+        </div>
+        <button class="iconbtn history-btn" title="Reading history (H)" aria-label="Reading history"></button>
+        <button id="upload" class="primary"><b>+</b><span>Add PDFs</span></button>
+      </header>
+      <p id="statusRow"><span id="status" role="status"></span> <button id="reconnect" hidden>Verify again</button></p>
+      <div id="tools"></div>
+      <div id="grid"></div>
+      <div id="views"></div>
+      <div id="stats"></div>
+      <div id="logs" class="logs-page" hidden>
+      <div class="logs-card-shell" id="logs-shell">
+        <div class="logs-bar">
+          <div class="logs-title"><span class="logs-dot" id="logs-dot"></span><b>Activity log</b><small id="logs-status">Loading…</small></div>
+          <div class="logs-levels" role="group" aria-label="Filter by severity">
+            <button type="button" class="on" data-log-level="all"><i class="d all"></i>All</button>
+            <button type="button" data-log-level="DEBUG"><i class="d debug"></i>Debug</button>
+            <button type="button" data-log-level="INFO"><i class="d info"></i>Info</button>
+            <button type="button" data-log-level="WARN"><i class="d warn"></i>Warnings</button>
+            <button type="button" data-log-level="ERROR"><i class="d error"></i>Errors</button>
+          </div>
+          <div class="logs-pick-wrap">
+            <button id="logs-pick" class="logs-source-label logs-pick" type="button" aria-haspopup="true" aria-expanded="false" title="Choose which categories and sources to show"><span data-ic="group" data-size="15"></span><b id="logs-pick-label">Showing all</b><span class="logs-pick-chev" aria-hidden="true"></span></button>
+            <div id="logs-pick-pop" class="logs-pick-pop" hidden role="dialog" aria-label="Filter log view"></div>
+          </div>
+          <input id="logs-search" type="search" placeholder="Filter text or /regex/" aria-label="Filter log text">
+          <label class="logs-lines-label">Show
+            <select id="logs-limit" aria-label="Log scale (number of lines)">
+              <option value="1000" selected>1k</option><option value="10000">10k</option><option value="100000">100k</option><option value="1000000">1M</option>
+            </select>
+            lines
+          </label>
+          <button id="logs-follow" type="button" class="logs-follow on" aria-pressed="true" title="Follow new log entries"><span data-ic="dl" data-size="15"></span>Follow</button>
+          <span class="sp"></span>
+          <button id="logs-copy" class="logs-icon" type="button" title="Copy visible log" aria-label="Copy visible log"><span data-ic="copy" data-size="17"></span></button>
+          <button id="logs-trash" class="logs-icon" type="button" title="Clear log" aria-label="Clear log"><span data-ic="trash" data-size="17"></span></button>
+          <button id="logs-more" class="logs-icon" type="button" title="More" aria-label="More log options" aria-haspopup="true" aria-expanded="false"><span data-ic="more" data-size="17"></span></button>
+        </div>
+        <div class="logs-table">
+          <div class="logs-columns"><label class="logs-check" title="Select all visible lines"><input type="checkbox" id="logs-checkall" aria-label="Select all visible log lines"></label><span>#</span><span>Time</span><span>Level</span><span>Category</span><span>Message</span></div>
+          <div id="logs-entries" class="logs-entries" role="log" aria-live="off"></div>
+        </div>
+        <div class="logs-foot"><span id="logs-count"></span><div id="logs-selbar" class="logs-selbar" hidden></div><span class="sp"></span></div>
+        <div id="logs-menu" class="logs-menu" hidden>
+          <section class="logs-sec"><h3><span data-ic="tune" data-size="14"></span>View</h3>
+            <div class="logs-view-tabs" role="group" aria-label="Log view">
+              <button type="button" class="on" data-log-mode="all" title="Everything except routine background pings">Everything</button>
+              <button type="button" data-log-mode="audit" title="What you did: saves, edits, deletes, settings, folder changes">Audit</button>
+              <button type="button" data-log-mode="sync" title="Folder sync runs that changed files">Sync</button>
+              <button type="button" data-log-mode="problem" title="Warnings and errors">Problems</button>
+              <button type="button" data-log-mode="ping" title="Background pings, refreshes and up-to-date checks">Pings</button>
+              <button type="button" data-log-mode="system" title="App start-up and internal messages">System</button>
+            </div>
+            <div class="logs-range-label" id="logs-range" role="group" aria-label="Log time range"><span class="logs-sub">Time range</span>
+              <div class="logs-range-chips">
+                <button type="button" class="on" data-log-range="all">All time</button><button type="button" data-log-range="15m">15 min</button><button type="button" data-log-range="1h">1 hour</button>
+                <button type="button" data-log-range="24h">24 hours</button><button type="button" data-log-range="7d">7 days</button><button type="button" data-log-range="30d">30 days</button>
+              </div>
+            </div>
+          </section>
+          <section class="logs-sec"><h3><span data-ic="term" data-size="14"></span>Actions</h3>
+            <h4>Entries</h4>
+            <div class="logs-action-pair"><button id="logs-fold" type="button"><span data-ic="fold" data-size="14"></span>Fold all</button><button id="logs-unfold" type="button"><span data-ic="unfold" data-size="14"></span>Unfold all</button></div>
+            <h4>Copy and export</h4>
+            <button id="logs-copy2" class="logs-action" type="button"><span data-ic="copy" data-size="15"></span>Copy visible log</button>
+            <div class="logs-export"><span data-ic="dl" data-size="15"></span><span class="lbl">Export as</span><button type="button" data-log-export="log">.log</button><button type="button" data-log-export="jsonl">.jsonl</button></div>
+            <h4>Display</h4>
+            <button id="logs-fullscreen" class="logs-action" type="button"><span data-ic="expand" data-size="15"></span><span id="logs-fs-label">Full screen</span></button>
+          </section>
+          <button id="logs-clear" class="logs-clear" type="button"><span data-ic="trash" data-size="15"></span>Clear log</button>
+        </div>
+      </div>
+    </div>
+    </main>
+  </section>
+
+  <section id="reader" hidden>
+    <header>
+      <div class="hgroup">
+        <button id="back" class="rbtn" title="Back to library" aria-label="Back to library"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button id="sideBtn" class="rbtn" title="Contents and bookmarks" aria-label="Contents and bookmarks"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
+      </div>
+      <nav id="openTabs" aria-label="Open books"></nav>
+      <div class="rtitle"><strong id="bookTitle"></strong><small id="readInfo"></small></div>
+      <div class="hgroup">
+        <button id="bookmark" class="rbtn" title="Bookmark this page (B)" aria-label="Bookmark this page">☆</button>
+        <button class="rbtn history-btn" title="Reading history (H)" aria-label="Reading history"></button>
+        <span class="hsep" aria-hidden="true"></span>
+        <button id="viewBtn" class="rbtn" title="View options" aria-label="View options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg></button>
+        <button hidden id="modeBtn" class="rbtn" title="Switch normal / dark pages (N)" aria-label="Switch between normal and dark pages"><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.500 4a8 8 0 1010.500 10.500z"/></svg></button>
+      </div>
+      <div id="viewMenu" role="group" aria-label="View options" hidden>
+        <section>
+          <h4>Page color</h4>
+          <div class="seg-row" data-for="theme" role="radiogroup" aria-label="Page color"></div>
+          <select hidden id="theme" aria-label="Page color">
+        <option value="light">Normal</option>
+        <option value="dark">Dark</option>
+        <option value="black">Pure black</option>
+        <option value="sepia">Dark sepia</option>
+      </select>
+        </section>
+        <section>
+          <h4>Page layout</h4>
+          <div class="seg-row" data-for="view" role="radiogroup" aria-label="Page layout"></div>
+          <select hidden id="view" aria-label="Page layout">
+        <option value="1">One page</option>
+        <option value="2">Two pages</option>
+      </select>
+        </section>
+        <section>
+          <h4>Scrolling</h4>
+          <div class="seg-row" data-for="flow" role="radiogroup" aria-label="Scrolling"></div>
+          <select hidden id="flow" aria-label="Scrolling">
+        <option value="scroll">Continuous</option>
+        <option value="snap">Snap</option>
+      </select>
+        </section>
+        <section>
+          <h4>Window</h4>
+          <button id="tabsBtn" class="menurow" title="Hide top bar (T)" aria-label="Show or hide the top bar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M9 6v4"/></svg><span>Hide top bar</span><kbd>T</kbd></button>
+        </section>
+      </div>
+      <div id="readProgress"><i></i></div>
+    </header>
+    <button id="barShow" type="button" title="Show top bar (T)" aria-label="Show top bar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button id="exitFocus" title="Exit full screen (Esc)" aria-label="Exit full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="readerBody">
+      <aside>
+        <div class="tabs" role="group" aria-label="Sidebar view"><button data-tab="tocPane" class="on">Contents</button><button data-tab="searchPane">Search</button><button data-tab="thumbs">Pages</button><button data-tab="bookmarks">Marks</button></div>
+        <div id="tocPane" class="pane">
+          <input id="tocFilter" type="search" placeholder="Filter chapters" aria-label="Filter chapters">
+          <div class="toc-actions"><button id="tocExpand">Expand all</button><button id="tocCollapse">Collapse all</button></div>
+          <ul id="outline"></ul>
+        </div>
+        <div id="searchPane" class="pane" hidden>
+          <input id="findInput" type="search" placeholder="Search in book, then Enter" aria-label="Search in book">
+          <div id="findStatus" class="muted" role="status"></div>
+          <ul id="findResults"></ul>
+        </div>
+        <div id="thumbs" class="pane" hidden></div>
+        <ul id="bookmarks" class="pane" hidden></ul>
+      </aside>
+      <div id="pages" tabindex="0"></div>
+      <div id="dock">
+        <button id="prevPage" class="rbtn" aria-label="Previous page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <input id="pageInput" type="number" inputmode="numeric" min="1" aria-label="Page">
+        <span id="pageCount"></span>
+        <button id="nextPage" class="rbtn" aria-label="Next page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <input id="scrub" type="range" min="1" value="1" aria-label="Page slider">
+        <span class="sep"></span>
+        <button id="zoomOut" class="rbtn" title="Zoom out (Ctrl -)" aria-label="Zoom out">−</button>
+        <button id="zoomIn" class="rbtn" title="Zoom in (Ctrl +)" aria-label="Zoom in">+</button>
+        <button id="fitW" class="rbtn" title="Fit to width" aria-label="Fit to width"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></svg></button>
+        <button id="fitH" class="rbtn" title="Fit to height" aria-label="Fit to height"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14M5 21h14M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3"/></svg></button>
+        <span class="sep"></span>
+        <button id="dim" class="rbtn" title="Night dimmer" aria-label="Night dimmer">☾</button>
+        <button id="focusBtn" class="rbtn" title="Focus mode (F)" aria-label="Focus mode">⛶</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" hidden></div>
+
+  <dialog id="edit">
+    <form method="dialog">
+      <h2>Book details</h2>
+      <label>Title <input name="title" required></label>
+      <label>Author <input name="author"></label>
+      <label>Category <select name="category"></select></label>
+      <label>Tags (comma separated) <input name="tags"></label>
+      <label>Status <select name="status">
+        <option value="unread">Unread</option>
+        <option value="reading">Reading</option>
+        <option value="done">Finished</option>
+      </select></label>
+      <menu><button value="cancel" formnovalidate>Cancel</button><button value="save">Save</button></menu>
+    </form>
+  </dialog>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <header><h2>Settings</h2><button value="cancel" formnovalidate class="x" aria-label="Close">×</button></header>
+      <nav aria-label="Settings sections">
+        <small>Account</small><button type="button" data-tab="sync" class="on"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0"/></svg><span><b>Account</b><i>Sign-in and device</i></span></button>
+        <small>Library</small><button type="button" data-tab="drive" class=""><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span><b>Drive folder</b><i>Where books live</i></span></button>
+        <small>Preferences</small><button type="button" data-tab="reading" class=""><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z"/></svg><span><b>Reading</b><i>Page display</i></span></button>
+        <small>Storage</small><button type="button" data-tab="keep"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg><span><b>Retention</b><i>Trash and logs</i></span></button>
+        <small>Help</small><button type="button" data-tab="keys" class=""><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM7 10h.01M12 10h.01M17 10h.01M8 14h8"/></svg><span><b>Shortcuts</b><i>Keyboard keys</i></span></button>
+      </nav>
+      <div class="body">
+        <section data-pane="sync">
+          <div class="shead"><h3>Account and sync</h3><p>Connect this device to your library.</p></div>
+          <p id="authState" class="note"></p>
+          <h4>Connection</h4>
+          <div class="scard">
+            <label>Apps Script web app link <input name="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" spellcheck="false"></label>
+            <label>Password <input name="pass" type="password" autocomplete="current-password"></label>
+          </div>
+          <h4>This device</h4>
+          <div class="scard">
+            <label>Device name <input id="deviceName" maxlength="40"></label>
+            <p id="deviceAuto" class="note"></p>
+          </div>
+          <menu><button value="signout" formnovalidate class="danger">Sign out</button><button type="button" id="connectBtn" class="primary">Connect</button></menu>
+        </section>
+        <section data-pane="drive" hidden>
+          <div class="shead"><h3>Drive folder</h3><p>Where your PDFs are kept.</p></div>
+          <div class="drivehero">
+            <span class="fi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg></span>
+            <div><b>Books Library</b><small>Your folder in Google Drive</small></div>
+            <button type="button" id="driveOpen" class="primary"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 13v6H5V6h6"/></svg><span>Open folder</span></button>
+            <div class="linkbar"><input id="driveUrl" readonly aria-label="Drive folder link"><button type="button" id="driveCopy" title="Copy link"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span>Copy</span></button></div>
+            <p id="driveNote" class="note" role="status"></p>
+          </div>
+          <h4>What’s inside</h4>
+          <ul class="tree">
+            <li class="root"><span class="fi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg></span><span><b>[App Script] Books Library - DO NOT RENAME</b><small>Keep this name</small></span></li>
+            <li class="child"><span class="fi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span><span><b>library.json and index.json</b><small>Reading states and details</small></span></li>
+            <li class="child"><span class="fi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5-1 3 15-3.5 1z"/></svg></span><span><b>Materials</b><small>All your PDFs</small></span></li>
+          </ul>
+          <p class="note">Change reading states in the app or in index.json. Files never move between folders.</p>
+        </section>
+        <section data-pane="reading" hidden>
+          <div class="shead"><h3>Reading</h3><p>How pages look while you read.</p></div>
+          <h4>Display</h4>
+          <div class="scard">
+            <label>Night dimmer brightness <input id="dimLevel" type="range" min="30" max="90" step="5"></label>
+            <p class="note">Turn the dimmer on or off while reading. This sets how bright pages stay.</p>
+          </div>
+        </section>
+        <section data-pane="keep" hidden>
+          <div class="shead"><h3>Retention</h3><p>How long deleted books and logs are kept.</p></div>
+          <h4>Trash</h4>
+          <div class="scard"><label class="srow"><span><b>Delete forever after</b><small>30 days at most, the Google Drive limit</small></span><span class="num"><input id="keepTrash" type="number" min="1" max="30" step="1"><em>days</em></span></label></div>
+          <h4>Activity log on this device</h4>
+          <div class="scard"><label class="srow"><span><b>Keep entries for</b><small>Older entries are removed</small></span><span class="num"><input id="keepLogDays" type="number" min="1" max="365" step="1"><em>days</em></span></label><label class="srow"><span><b>Size limit</b><small>Oldest entries go first</small></span><span class="num"><input id="keepLogMb" type="number" min="0.1" max="4" step="0.1"><em>MB</em></span></label></div>
+        </section>
+        <section data-pane="keys" hidden>
+          <div class="shead"><h3>Shortcuts</h3><p>Keys that save you a click.</p></div>
+          <h4>Library</h4>
+          <div class="scard"><dl><dt>Search the library</dt><dd><kbd>/</kbd></dd><dt>Select all shown</dt><dd><kbd>Ctrl</kbd><kbd>A</kbd></dd><dt>Add PDFs</dt><dd><kbd>Ctrl</kbd><kbd>U</kbd></dd><dt>Refresh</dt><dd><kbd>F5</kbd></dd></dl></div>
+          <h4>Reader</h4>
+          <div class="scard"><dl><dt>Find in the book</dt><dd><kbd>Ctrl</kbd><kbd>F</kbd></dd><dt>Bookmark the page</dt><dd><kbd>B</kbd></dd><dt>Focus mode</dt><dd><kbd>F</kbd></dd><dt>Reading history</dt><dd><kbd>H</kbd></dd></dl></div>
+          <h4>General</h4>
+          <div class="scard"><dl><dt>Leave full screen or close a panel</dt><dd><kbd>Esc</kbd></dd></dl></div>
+        </section>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="mfa">
+    <form method="dialog">
+      <h2>Enter your code</h2>
+      <p id="mfaText" class="muted"></p>
+      <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+      <p id="mfaError" role="alert"></p>
+      <menu>
+        <button value="cancel">Close</button>
+        <button type="button" id="mfaResend">Send a new code</button>
+        <button type="button" id="mfaVerify">Verify</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="resume.js"></script>
+  <script src="dialogs.js"></script>
+  <script src="device.js"></script>
+  <script src="settings-sync.js"></script>
+  <script src="touch.js"></script>
+  <script src="dragout.js"></script>
+  <script src="log-host.js"></script>
+  <script src="logs.js"></script>
+  <script type="module" src="api.js"></script>
+  <script type="module" src="app.js"></script>
+  <script type="module" src="sync.js"></script>
+  <script type="module" src="mirror.js"></script>
+</body>
+</html>
