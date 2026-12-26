@@ -351,3 +351,26 @@ dialog.ask .yes.danger { background: var(--danger); border-color: var(--danger);
   #reader.focus:not(.peek) #dock { opacity: 0; pointer-events: none; }
   #reader.focus.peek #dock { opacity: 1; pointer-events: auto; }
 }
+
+/* Sidebar on touch: the delete cross sits beside the count, never on top of it. */
+@media (pointer: coarse), (max-width: 640px) {
+  html #library#library aside #categories .row { display: flex; flex-direction: row; align-items: center; gap: 4px; }
+  html #library#library aside #categories .row > .navbtn { flex: 1; min-width: 0; }
+  html #library#library aside #categories .row > .remove { position: static; flex: none; width: 32px; height: 32px; min-height: 32px; padding: 0; opacity: .6; transform: none; translate: none; }
+}
+
+/* List view and toolbar on phones. */
+@media (max-width: 640px) {
+  #library #tools .seg { display: flex; height: auto; padding: 4px; gap: 4px; }
+  #library #tools .seg button { height: 38px; min-height: 38px; margin: 0; translate: none; }
+  #library #tools .fchips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+  #library #tools .fchip { flex: none; max-width: 100%; min-height: 32px; white-space: nowrap; border-radius: 99px; }
+  #library #tools .fchip > span { overflow: hidden; text-overflow: ellipsis; }
+  #library #tools .fchips button { min-height: 28px; white-space: nowrap; }
+  #library .sheet tr.group { padding: 0; border: 0; background: none; }
+  #library .sheet tr.group td { padding: 4px 0; min-height: 0; height: auto; }
+  #library .sheet tr:not(.group) { position: relative; gap: 8px 10px; padding: 12px; }
+  #library .sheet td.pickcell { position: absolute; top: 12px; left: 12px; width: auto; height: 34px; justify-content: center; padding: 0; }
+  #library .sheet td.pickcell::before, #library .sheet td.pickcell::after { display: none; }
+  #library .sheet td[data-key=title] { padding-left: 32px; }
+}
