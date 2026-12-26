@@ -62,7 +62,7 @@ if (window.desktop) {
   const where = (b) => (b.pages ? `Page ${b.page} of ${b.pages} \u00b7 ${percent(b)}%` : b.lastOpened ? `Page ${b.page}` : 'Not opened yet');
   const meter = (b) => { const i = make('i'); i.style.width = `${percent(b)}%`; return make('span', { className: 'mbar' }, i); };
   const card = (b, className, extra) => make('button', { type: 'button', className, onclick: () => window.lib.open(b.id) },
-    cover(b), make('span', { className: 'mtext' }, make('strong', { textContent: b.title }), make('small', { textContent: where(b) }), meter(b), extra));
+    cover(b), make('span', { className: 'mtext' }, make('strong', { textContent: b.title }), make('small', { textContent: where(b) + (window.lib.state.offline?.has(b.id) ? ' \u00b7 Saved offline' : '') }), meter(b), extra));
 
   let drawn = '';
   function draw() {
@@ -70,7 +70,7 @@ if (window.desktop) {
     const books = window.lib.state.files.map((f) => ({ id: f.id, created: f.created, ...window.lib.book(f) }));
     const read = books.filter((b) => b.lastOpened).sort((a, b) => b.lastOpened - a.lastOpened);
     const list = read.length ? read.slice(0, 12) : [...books].sort((a, b) => b.created - a.created).slice(0, 12);
-    const key = JSON.stringify(list.map((b) => [b.id, b.title, b.page, b.pages]));
+    const key = JSON.stringify(list.map((b) => [b.id, b.title, b.page, b.pages, window.lib.state.offline?.has(b.id)]));
     if (key === drawn) return;
     drawn = key;
     if (!list.length) return home.replaceChildren(make('p', { className: 'mempty', textContent: 'No books yet. Tap + to add a PDF.' }));
