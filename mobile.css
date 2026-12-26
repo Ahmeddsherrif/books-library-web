@@ -1,6 +1,6 @@
 /* Phone UI: bottom tab bar, sheet-style filters, cover-first grid, floating reader controls.
    Loaded last; everything sits inside the phone query so desktop and tablet are unchanged. */
-#mnav { display: none; }
+#mnav, #mhome { display: none; }
 @media (max-width: 640px) {
   html body { --surface: #121317; --edge2: #ffffff14; --tabbar: 64px; background: #000; }
 
@@ -91,7 +91,7 @@
   html #library#library.nav-open > aside { transform: none; box-shadow: 0 -20px 60px #000c; }
   html #library#library aside .side-scroll nav .navbtn, html #library#library aside .dock .navbtn { min-height: 46px; font-size: 15px; border-radius: 12px; }
   html #library#library aside #tags .navbtn { min-height: 36px; font-size: 13px; }
-  html #library#library aside .dock #statsBtn { display: none; }
+  
   html #library.nav-open main::after { content: ''; position: fixed; inset: 0; z-index: 45; background: #000a; }
 
   /* Bottom tab bar. */
@@ -181,4 +181,153 @@
   /* Long-press menus and the activity log */
   html .ctx { border-radius: 18px; }
   html #library .logs-card-shell { background: #000; }
+}
+
+@media (max-width: 640px) {
+  /* Reader bar: pinned to both edges, whatever the sidebar or focus rules say. */
+  html #reader#reader #dock { left: 10px !important; right: 10px !important; width: auto; max-width: none; transform: none !important; translate: none; }
+
+  /* Home: pick up where you left off. */
+  html #library.m-home:not([data-page], .show-stats, .show-logs) main > :is(#tools, #views, #grid, #stats, #selbar, .hero) { display: none !important; }
+  html #library.m-home:not([data-page], .show-stats, .show-logs) main > header .search { display: none; }
+  html #library.m-home:not([data-page], .show-stats, .show-logs) main > header .ptitle h2 { display: none; }
+  html #library.m-home:not([data-page], .show-stats, .show-logs) main > header .ptitle::before { content: 'Home'; font-size: 28px; font-weight: 800; letter-spacing: -.03em; }
+  html #library.m-home:not([data-page], .show-stats, .show-logs) #mhome { display: block; flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 20px; }
+  #mhome h3 { margin: 6px 4px 10px; font-size: 15px; font-weight: 700; }
+  #mhome .mhead { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+  #mhome .mhead button { min-height: 36px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 13px; }
+  #mhome :is(.mhero, .mrow) { display: flex; align-items: center; gap: 14px; width: 100%; height: auto; margin: 0; border: 0; text-align: left; translate: none; }
+  #mhome .mhero { padding: 16px; border-radius: 24px; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface) 70%); }
+  #mhome .mlist { display: flex; flex-direction: column; gap: 8px; }
+  #mhome .mrow { padding: 10px; border-radius: 18px; background: var(--surface); }
+  .mcover { display: grid; place-items: center; flex: none; width: 48px; height: 70px; border-radius: 9px; background: #232833 center / cover no-repeat; font-weight: 700; }
+  .mhero .mcover { width: 104px; height: 154px; border-radius: 14px; font-size: 30px; box-shadow: 0 12px 28px #000a; }
+  .mtext { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+  .mtext strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.3; }
+  .mhero strong { -webkit-line-clamp: 3; font-size: 18px; }
+  .mtext small { color: var(--muted); font-size: 12px; }
+  .mbar { display: block; height: 4px; border-radius: 4px; overflow: hidden; background: #ffffff14; }
+  .mbar i { display: block; height: 100%; background: var(--accent); }
+  .mgo { align-self: stretch; margin-top: 6px; padding: 10px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; text-align: center; }
+  .mempty { color: var(--muted); text-align: center; padding: 40px 0; }
+}
+@media (max-width: 640px) { html, html #library main { scrollbar-gutter: auto; } }
+
+/* Reader, preview style. */
+#mtools { display: none; }
+@media (max-width: 640px), (any-pointer: coarse) and (max-width: 1366px) {
+  html body { --surface: #121317; --edge2: #ffffff14; }
+  html #reader#reader { position: relative; background: #000; }
+  html #reader#reader > header { position: absolute; z-index: 40; top: 0; right: 0; left: 0; display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-height: 56px; margin: 0; padding: 6px 10px; border: 0; border-bottom: 1px solid var(--edge2); background: #101115f5; translate: none; visibility: visible; transition: translate .2s, visibility .2s; }
+  html #reader#reader > header :is(#openTabs, #sideBtn, .history-btn, .hsep) { display: none; }
+  html #reader#reader > header .rtitle { display: block; flex: 1; min-width: 0; margin: 0; text-align: center; }
+  html #reader .rtitle strong { font-size: 14px; font-weight: 600; }
+  html #reader .rtitle small { font-size: 11px; }
+  html #reader#reader > header .hgroup .rbtn { width: 40px; min-width: 40px; height: 40px; border-radius: 50%; background: #ffffff0f; color: var(--text); }
+  /* Balances the two buttons on the right so the title stays centred. */
+  html #reader#reader > header .hgroup:first-of-type { width: 86px; }
+  html #reader #pages { padding: 64px 0 150px; }
+  html #reader #pages .page { border-radius: 0; box-shadow: none; }
+  html #reader :is(#barShow, #exitFocus) { display: none !important; }
+
+  /* Bottom bar: page slider over five tools. */
+  html #reader#reader #dock { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; left: 0 !important; right: 0 !important; bottom: 0; padding: 10px 14px calc(6px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--edge2); border-radius: 22px 22px 0 0; background: #101115f5; box-shadow: none; overflow: visible; opacity: 1; transition: translate .2s, visibility .2s; }
+  html #reader#reader #dock > :is(button, .sep) { display: none; }
+  html #reader#reader #dock #scrub { display: block; flex: 1; min-width: 0; min-height: 32px; margin: 0; padding: 0; }
+  html #reader#reader #dock #pageInput { width: 52px; min-height: 32px; height: 32px; padding: 0; font-size: 16px; }
+  html #reader #dock #pageCount { font-size: 12px; color: var(--muted); }
+  #mtools { display: grid; flex: 1 0 100%; grid-template-columns: repeat(5, 1fr); }
+  #mtools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 50px; padding: 0; border: 0; border-radius: 12px; background: none; color: #c3c8d2; font-size: 10.5px; translate: none; }
+  #mtools button:active { background: #ffffff12; }
+  #mtools svg { width: 21px; height: 21px; }
+
+  /* Tap the page to clear the screen. */
+  html #reader#reader.m-bare > header { translate: 0 -110%; visibility: hidden; }
+  html #reader#reader.m-bare #dock { translate: 0 110%; visibility: hidden; }
+
+  /* Contents, search, pages and bookmarks rise as a sheet; so do view options. */
+  html #reader#reader #readerBody aside { position: fixed; z-index: 50; top: auto; right: 0; bottom: 0; left: 0; width: 100%; height: 74dvh; margin: 0; padding: 22px 14px env(safe-area-inset-bottom); border: 0; border-radius: 26px 26px 0 0; background: var(--surface); box-shadow: 0 0 0 100vmax #0009; }
+  html #reader#reader #readerBody aside::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; border-radius: 4px; translate: -50% 0; background: #ffffff2e; }
+  html #reader:not(.side-open) #readerBody aside { display: none; }
+  html #reader #thumbs:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 10px; overflow-y: auto; }
+  html #reader #thumbs canvas { max-width: 100%; height: auto; }
+  html #reader#reader #viewMenu { position: fixed; z-index: 60; top: auto; right: 0; bottom: 0; left: 0; width: 100%; max-width: 100%; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border: 0; border-radius: 26px 26px 0 0; background: #1b1d23; box-shadow: 0 0 0 100vmax #0009; }
+  html #reader #viewMenu #tabsBtn, html #reader #viewMenu section:has(#tabsBtn) { display: none; }
+}
+
+/* iPad, portrait and landscape. */
+@media (min-width: 641px) and (max-width: 1366px) and (any-pointer: coarse) {
+  html body { --surface: #121317; --edge2: #ffffff14; }
+
+  /* One header row that never clips. */
+  html #library#library main > header { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; height: auto; margin: 0; padding: 14px 20px; border: 0; overflow: visible; }
+  html #library#library main > header :is(.drivebar, #sideToggle, #sort) { display: none; }
+  html #library#library main > header .ptitle { flex: 0 1 auto; min-width: 0; max-width: 34%; }
+  html #library#library main > header .ptitle h2 { font-size: 28px; font-weight: 800; letter-spacing: -.03em; }
+  html #library#library main > header .ptitle p { display: none; }
+  html #library#library main > header .search { flex: 1 1 120px; min-width: 0; max-width: 420px; height: 46px; margin-left: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+  html #library#library main > header .search input { width: 100%; height: 46px; padding: 0 16px; border: 1px solid transparent; border-radius: 14px; background: var(--surface); }
+  html #library#library main > header .search kbd { display: none; }
+  html #library#library main > header :is(.history-btn, #syncPill, #navBtn) { flex: none; width: 46px; height: 46px; border: 0; border-radius: 14px; background: var(--surface); }
+  html #library#library #syncPill #refresh { justify-content: center; padding: 0; }
+  html #library#library #syncPill .sp-text { display: none; }
+  html #library#library main > header #upload { flex: none; height: 46px; padding: 0 18px; border-radius: 14px; }
+
+  /* Toolbar: one swipeable row of touch-sized controls. */
+  html #library #tools { flex-wrap: wrap; gap: 8px; padding: 0 20px 14px; }
+  html #library #tools > .spacer { flex: 1; }
+  html #library #tools .seg, html #library #tools > .sortbox, html #library #tools .tool { height: 44px; border: 0; border-radius: 13px; background: var(--surface); }
+  html #library #tools .seg button { min-height: 38px; border: 0; border-radius: 10px; }
+  html #library #tools .seg button.on { background: #ffffff17; }
+
+  /* Cover-first grid. */
+  html #library #grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 18px; padding: 4px 20px 32px; }
+  html #library #grid .card { border: 0; border-radius: 0; background: none; overflow: visible; box-shadow: none; }
+  html #library #grid .card .cover { height: auto; aspect-ratio: 2 / 3; border-radius: 16px; filter: none; box-shadow: 0 12px 28px #000a, 0 0 0 1px var(--edge2); }
+  html #library #grid .card .info { padding: 10px 2px 0; }
+  html #library #grid .card .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.3; }
+  html #library .hero { border: 1px solid var(--edge2); border-radius: 24px; }
+
+  /* The list becomes cards, two across, instead of a wide table to scroll sideways. */
+  html #library#library #views { padding-inline: 20px; }
+  html #library#library #views .sheet { border: 0; background: none; overflow: visible; }
+  html #library#library .sheet table { display: block; width: 100%; min-width: 0; }
+  html #library#library .sheet :is(colgroup, thead) { display: none; }
+  html #library#library .sheet tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  html #library#library .sheet tbody tr.group { display: block; grid-column: 1 / -1; }
+  html #library#library .sheet tbody tr.group td { display: block; border: 0; }
+  html #library#library .sheet tbody tr:not(.group) { position: relative; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 8px; min-height: 124px; padding: 14px 14px 14px 90px; border: 0; border-radius: 20px; background: var(--surface); }
+  html #library#library .sheet tbody tr:not(.group) > td { display: none; height: auto; padding: 0; border: 0; }
+  html #library#library .sheet tbody tr:not(.group) > td:is([data-key=title], [data-key=status], [data-key=category], [data-key=progress]) { display: block; }
+  html #library#library .sheet tbody tr:not(.group) > td[data-key=title] { order: -1; flex: 1 0 100%; }
+  html #library#library .sheet tbody tr:not(.group) > td[data-key=progress] { order: 2; flex: 1 0 100%; }
+  html #library#library .sheet .titlecell { display: block; }
+  html #library#library .sheet .titlecell .th { position: absolute; top: 14px; left: 14px; width: 62px; height: 94px; border-radius: 10px; }
+  html #library#library .sheet .titlecell input { width: 100%; height: 26px; min-height: 0; padding: 0; border: 0; background: none; font-weight: 600; text-overflow: ellipsis; pointer-events: none; }
+  html #library#library .sheet .titlecell .link { display: none; }
+  html #library#library .sheet td select.pill { height: 32px; min-height: 32px; font-size: 13px !important; }
+
+  /* Statistics, History, Transfers and the sidebar share the same soft surfaces. */
+  html #library.show-stats #stats { padding: 0 20px 32px; }
+  html #stats .st-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html #stats .st-kpi, html #library #stats .st-card, html #library .page .pcard { border: 0; border-radius: 22px; background: var(--surface); }
+  html #stats .st-item { align-items: stretch; min-width: 0; }
+  html #stats .st-item > .st-book { max-width: 100%; }
+  html #library .page { padding: 4px 20px 32px; }
+  html #library#library aside .side-scroll nav .navbtn, html #library#library aside .dock .navbtn { min-height: 44px; border-radius: 12px; font-size: 14.5px !important; }
+  html #library.nav-open main::after { content: ''; position: fixed; inset: 0; z-index: 9; background: #0009; }
+}
+@media (min-width: 901px) { html #library.nav-open main::after { content: none !important; } }
+
+/* iPad reader: centred controls, and the contents panel slides in from the left. */
+@media (min-width: 641px) and (max-width: 1366px) and (any-pointer: coarse) {
+  html #reader#reader #dock { left: 50% !important; right: auto !important; width: min(620px, calc(100% - 32px)); bottom: calc(14px + env(safe-area-inset-bottom)); translate: -50% 0; padding-bottom: 8px; border: 1px solid var(--edge2); border-radius: 24px; }
+  html #reader#reader.m-bare #dock { translate: -50% 140%; }
+  html #reader#reader #readerBody aside { top: 0; right: auto; width: 360px; height: 100%; padding-top: 16px; border-radius: 0 24px 24px 0; }
+  html #reader#reader #readerBody aside::before { content: none; }
+  html #reader#reader #viewMenu { top: 62px; right: 12px; bottom: auto; left: auto; width: 320px; border-radius: 20px; }
+}
+@media (min-width: 641px) and (max-width: 1366px) and (any-pointer: coarse) {
+  html #library#library main > header .search { order: 0; }
+  html #library#library .sheet .titlecell input:not([type=checkbox]) { background: none; box-shadow: none; }
 }

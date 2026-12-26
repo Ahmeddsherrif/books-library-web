@@ -374,3 +374,25 @@ dialog.ask .yes.danger { background: var(--danger); border-color: var(--danger);
   #library .sheet td.pickcell::before, #library .sheet td.pickcell::after { display: none; }
   #library .sheet td[data-key=title] { padding-left: 32px; }
 }
+
+/* Category delete cross: a small button centred where the count was, instead of a tall box hanging off the row. */
+@media (min-width: 641px) and (pointer: fine) {
+  html #library#library aside #categories .row > .remove { position: absolute; top: 50%; right: 8px; translate: 0 -50% !important; display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 6px; line-height: 1; font-size: 15px; }
+  html #library#library aside #categories .row > .remove:hover { background: #ff7b7226; color: var(--danger); }
+}
+
+/* Narrower desktop windows: the page name keeps its room and the search box gives way instead. */
+@media (min-width: 641px) {
+  html #library#library main > header .ptitle { flex: 0 0 auto; max-width: 240px; }
+  html #library#library main > header .search { flex: 1 1 140px; max-width: 380px; margin-left: auto; }
+  html #library#library main > header #sort { flex: 0 1 auto; min-width: 0; }
+  /* An empty list has nothing to scroll sideways to. */
+  html #library#library .sheet:has(> p) { overflow: hidden; }
+  html #library#library .sheet:has(> p) table { min-width: 0; }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  html #library#library main > header { padding-inline: 16px; }
+  html #library#library #syncPill { width: 44px; }
+  html #library#library #syncPill #refresh { justify-content: center; padding: 0; }
+  html #library#library #syncPill .sp-text { display: none; }
+}
