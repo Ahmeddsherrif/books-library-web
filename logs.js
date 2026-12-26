@@ -35,7 +35,7 @@ function logCat(entry){
   return 'system'}
 /* "POST /sync/plan 200 · 99 ms" -> method badge, path, coloured status, duration */
 /* ---------- Log rendering: scale, ids, highlighting, windowed list ---------- */
-const LOG_ROW=29;                                        // height of a collapsed row (px); keeps the window maths exact
+const LOG_ROW=matchMedia('(max-width: 600px)').matches?50:29; /* two lines on a phone */ // height of a collapsed row (px); keeps the window maths exact
 const LOG_SCALES=[1000,10000,100000,1000000];
 const logIdWidth=()=>Math.max(String(LOGS.limit).length,String(LOGS.entries.length).length);          // 1k -> 4 digits, 10k -> 5, 100k -> 6, 1M -> 7
 const logId=n=>String(n).padStart(logIdWidth(),'0');     // every row (old and new) is padded to the current scale

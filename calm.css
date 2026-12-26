@@ -306,3 +306,39 @@ dialog.ask .yes.danger { background: var(--danger); border-color: var(--danger);
 #reader header #readProgress { display: none; } /* each tab already shows its progress */
 #reader header #openTabs[hidden] ~ #readProgress { display: block; }
 @media (max-width: 600px) { #reader header { gap: 6px; padding: 5px 6px; } #reader header .hgroup .rbtn { min-width: 32px; } #reader header #openTabs { padding-left: 6px; } #reader header .hsep { margin: 0 2px; } }
+
+/* Severity dots: the card class .info was padding the Info dot into a blob. */
+.logs-levels .d.info { padding: 0; display: inline-block; }
+
+/* Tablet: comfortable touch targets, tables and tabs scroll sideways instead of squeezing. */
+@media (max-width: 1100px) and (pointer: coarse) {
+  .logs-levels button, #tools button, #tools select { min-height: 40px; }
+}
+
+/* Phone */
+@media (max-width: 600px) {
+  #upload span { display: none; }
+  #upload b ~ b { display: none; }
+  #upload::before, #upload::after { content: none !important; }
+  /* Toolbar: view switch, then sort and group side by side, then actions. */
+  #tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #tools > .seg { grid-column: 1 / -1; }
+  #tools > .spacer { display: none; }
+  #tools > .sortbox { grid-column: span 2; display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }
+  #tools > .sortbox select { flex: 1; min-width: 0; width: 100%; }
+  /* Statistics tiles two to a row. */
+  #library .st-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #library .st-kpi { min-width: 0; border-radius: 14px; }
+  /* Transfers: both speeds in one row. */
+  #library .sp-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* Activity log: edge to edge, levels in one swipeable row, message under its time. */
+  .logs-card-shell { border: 0; border-radius: 0; }
+  .logs-levels { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; }
+  .logs-levels button { flex: 1 0 auto; justify-content: center; padding: 8px 10px; }
+  #library .logs-columns { display: none; }
+  #library .logs-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; align-content: center; height: 50px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid #ffffff0d; }
+  #library .logs-row > :last-child { flex: 1 0 100%; min-width: 0; }
+}
+@media (max-width: 600px) { #tools > .sortbox > * { white-space: nowrap; min-width: 0; } #tools > .sortbox button { overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: space-between; gap: 4px; } }
+@media (max-width: 1000px) { #viewSub { display: none; } .ptitle h2 { white-space: nowrap; } }
+@media (min-width: 601px) and (max-width: 1000px) { #library .st-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #library .st-kpi { min-width: 0; border-radius: 14px; } }
