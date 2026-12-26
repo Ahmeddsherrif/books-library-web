@@ -708,10 +708,17 @@ $('#reader').addEventListener('pointermove', (e) => {
   }
   else if ($('#reader').classList.contains('peek')) peek(600);
 });
-container.addEventListener('click', () => {
+// Touch: swipes and single taps never show the controls in focus mode. A double tap shows or hides them.
+let tap = null;
+container.addEventListener('click', (e) => {
   if (pointer === 'mouse' || !$('#reader').classList.contains('focus') || String(getSelection())) return;
-  peek($('#reader').classList.contains('peek') ? 0 : 3500);
+  const double = tap && e.timeStamp - tap.time < 350 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 30;
+  tap = double ? null : { time: e.timeStamp, x: e.clientX, y: e.clientY };
+  if (double) peek($('#reader').classList.contains('peek') ? 0 : 4000);
 });
+container.addEventListener('scroll', () => { tap = null; }, { passive: true });
+// Using the controls keeps them up.
+$('#dock').addEventListener('pointerdown', () => { if (pointer !== 'mouse' && $('#reader').classList.contains('focus')) peek(4000); });
 $('#exitFocus').onclick = () => setFocus(false);
 
 async function makeCover(mine) {
@@ -850,8 +857,9 @@ addEventListener('settings-synced', (e) => {
 });
 $('#focusBtn').onclick = () => setFocus(!$('#reader').classList.contains('focus'));
 document.addEventListener('fullscreenchange', () => {
+  // A swipe can drop full screen on a tablet: there, only the exit button leaves focus mode.
   // Wait: closing or backgrounding the app also leaves full screen, and that must keep the view.
-  setTimeout(() => { if (!document.fullscreenElement && !document.hidden && doc && !monitors) setFocus(false); }, 200);
+  setTimeout(() => { if (!document.fullscreenElement && !document.hidden && doc && !monitors && !matchMedia('(pointer: coarse)').matches) setFocus(false); }, 200);
 });
 $('#back').addEventListener('click', () => localStorage.setItem('focus', '0'));
 window.addEventListener('keydown', (e) => {

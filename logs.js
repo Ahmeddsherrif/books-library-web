@@ -286,3 +286,6 @@ const clearLogs=async()=>{
   catch(e){toast('Could not clear logs: '+e.message)}};
 $('#logs-clear').onclick=clearLogs;$('#logs-trash').onclick=clearLogs;
 setInterval(()=>{if(S.view==='logs'&&LOGS.follow&&Date.now()-LOGS.lastLoad>=(LOGS.limit>10000?15000:1900))loadLogs()},2000);   // big scales poll gently
+
+// The log fills a phone screen and covers the sidebar button, so it carries its own way back.
+$('#logs-back').onclick=()=>{window.hideLogs();window.lib.render()};

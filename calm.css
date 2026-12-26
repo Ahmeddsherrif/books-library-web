@@ -339,6 +339,15 @@ dialog.ask .yes.danger { background: var(--danger); border-color: var(--danger);
   #library .logs-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; align-content: center; height: 50px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid #ffffff0d; }
   #library .logs-row > :last-child { flex: 1 0 100%; min-width: 0; }
 }
-@media (max-width: 600px) { #tools > .sortbox > * { white-space: nowrap; min-width: 0; } #tools > .sortbox button { overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: space-between; gap: 4px; } }
 @media (max-width: 1000px) { #viewSub { display: none; } .ptitle h2 { white-space: nowrap; } }
 @media (min-width: 601px) and (max-width: 1000px) { #library .st-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #library .st-kpi { min-width: 0; border-radius: 14px; } }
+
+#logs-back { display: none; }
+@media (max-width: 1100px) { #logs-back { display: inline-flex; align-items: center; min-height: 40px; margin-right: 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; } }
+@media (max-width: 600px) { #library #tools .sortbox #sort, #library #tools .sortbox select { display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; overflow: hidden; } }
+
+/* Focus mode on touch: nothing shows until a double tap (sticky :hover must not reveal it either). */
+@media (pointer: coarse) {
+  #reader.focus:not(.peek) #dock { opacity: 0; pointer-events: none; }
+  #reader.focus.peek #dock { opacity: 1; pointer-events: auto; }
+}
