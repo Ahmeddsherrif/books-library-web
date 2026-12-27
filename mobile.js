@@ -145,55 +145,11 @@ if (window.desktop) {
   sync();
 
   document.querySelector('#views').addEventListener('click', (e) => {
-    if (!(phone.matches || matchMedia(TOUCH).matches) || e.defaultPrevented) return;
+    if (!phone.matches || e.defaultPrevented) return; // iPad's list works like the desktop one
     const row = e.target.closest('.sheet tbody tr[data-id]');
     if (!row || e.target.closest('button, select, a, input[type="checkbox"]') || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.stopPropagation();
     if (library.classList.contains('picking')) row.querySelector('input.pick')?.click();
     else row.querySelector('.link')?.click();
   }, true);
-})();
-
-// Phone reader, preview style: the page fills the screen, a tap shows or hides the bars, tools sit at the bottom.
-(() => {
-  const reader = document.querySelector('#reader'), dock = document.querySelector('#dock'), pages = document.querySelector('#pages');
-  const phone = matchMedia(`(max-width: 640px), ${TOUCH}`); // phones and iPad
-  const press = (selector) => document.querySelector(selector)?.click();
-  const tools = document.createElement('div');
-  tools.id = 'mtools';
-  const TOOLS = [
-    ['Contents', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', 'tocPane'],
-    ['Search', 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', 'searchPane'],
-    ['Pages', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'thumbs'],
-    ['Marks', 'M6 3h12v18l-6-4-6 4z', 'bookmarks'],
-    ['Night', 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z', '']
-  ];
-  for (const [label, d, tab] of TOOLS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg><span>${label}</span>`;
-    b.onclick = () => {
-      if (!tab) return press('#dim');
-      if (!reader.classList.contains('side-open')) press('#sideBtn');
-      press(`#readerBody aside [data-tab="${tab}"]`);
-    };
-    tools.append(b);
-  }
-  dock.append(tools);
-
-  let start = null;
-  pages.addEventListener('pointerdown', (e) => { start = e.isPrimary ? { x: e.clientX, y: e.clientY, at: Date.now() } : null; });
-  pages.addEventListener('pointerup', (e) => {
-    const from = start;
-    start = null;
-    if (!phone.matches || !from || Date.now() - from.at > 300 || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) return;
-    if (e.target.closest('a, button, input') || String(getSelection())) return;
-    if (reader.classList.contains('side-open')) reader.classList.remove('side-open');
-    else reader.classList.toggle('m-bare');
-  });
-  // A tap replaces focus mode on phones, so leave it if it was remembered from earlier.
-  new MutationObserver(() => {
-    if (reader.hidden) { if (reader.classList.contains('m-bare')) reader.classList.remove('m-bare'); return; } // removing an absent class still re-triggers this observer
-    if (phone.matches && reader.classList.contains('focus')) press('#focusBtn');
-  }).observe(reader, { attributes: true, attributeFilter: ['class', 'hidden'] });
 })();

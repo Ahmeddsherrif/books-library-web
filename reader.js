@@ -19,6 +19,12 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const pageDivs = () => container.querySelectorAll('.page');
 
+// Phones and iPad get the Preview-style viewer (preview.js). The desktop app only in a narrow window.
+export const touchUI = matchMedia(window.desktop ? '(max-width: 640px)' : '(max-width: 640px), (any-pointer: coarse) and (max-width: 1400px)');
+let mag = 1, anchor = 1; // magnification over fit width, and the place being read
+// Where reading starts: below the top bar on touch screens, which lies over the pages.
+const edge = () => (touchUI.matches ? parseFloat(getComputedStyle(container).paddingTop) : 8);
+
 // Books stay parsed in memory, so going back to one skips reading and parsing the file.
 const loadedBooks = new Map(); // key -> { task, size, ready }
 function load(key, getData) {
@@ -76,11 +82,15 @@ export async function openReader(key, getData, handle) {
   book.update({ pages: doc.numPages, page: start });
   $('#pageCount').textContent = `/ ${doc.numPages}`;
   $('#pageInput').max = doc.numPages;
+  mag = 1;
+  anchor = pos;
+  container.classList.remove('magnified');
+  if (touchUI.matches) zoom = target = 1;
   paintView();
   paintFit();
-  $('#reader').classList.toggle('side-open', window.innerWidth > 900 && localStorage.getItem('sideOpen') !== '0');
+  $('#reader').classList.toggle('side-open', !touchUI.matches && window.innerWidth > 900 && localStorage.getItem('sideOpen') !== '0');
   // Same view as last time, applied before layout so the position is exact.
-  if (localStorage.getItem('focus') === '1') {
+  if (!touchUI.matches && localStorage.getItem('focus') === '1') {
     $('#reader').classList.add('focus');
     peek(2500);
     enterFullscreen();
@@ -111,6 +121,7 @@ export function closeReader(switching) {
   $('#outline').replaceChildren();
   $('#bookmarks').replaceChildren();
   chapters = [];
+  previews.clear();
   query = '';
   findRun++;
   thumbObserver?.disconnect();
@@ -138,8 +149,10 @@ const room = () => {
   const full = container.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
   // Width of one page: the narrowest column, less a gutter.
   const share = view === 'all' && monitors ? Math.min(...monitors) / monitors.reduce((a, b) => a + b, 0) / 2 : 1 / columns();
+  const w = columns() > 1 ? full * share - 12 : full;
+  if (touchUI.matches) return { w, h: container.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) };
   return {
-    w: columns() > 1 ? full * share - 12 : full,
+    w,
     // Fit height keeps the page clear of the floating toolbar (hidden in focus mode).
     h: container.clientHeight - ($('#reader').classList.contains('focus') ? 16 : 84)
   };
@@ -153,7 +166,7 @@ const box = () => `${container.clientWidth}x${container.clientHeight}`;
 
 function size(div, space = room()) {
   const w = Number(div.dataset.w) || base_.width, h = Number(div.dataset.h) || base_.height;
-  const s = Math.max(scaleFor(w, h, space), 0.05);
+  const s = Math.max(scaleFor(w, h, space) * (touchUI.matches ? mag : 1), 0.05);
   div.style.width = `${w * s}px`;
   div.style.height = `${h * s}px`;
   div.style.setProperty('--scale-factor', s);
@@ -163,7 +176,7 @@ function size(div, space = room()) {
 
 // Position as "page + fraction of it above the top edge", independent of zoom and screen size.
 function position() {
-  const top = container.scrollTop + 8;
+  const top = container.scrollTop + edge() + 0.5;
   let found = null;
   for (const div of pageDivs()) {
     if (div.offsetTop > top) break;
@@ -174,7 +187,7 @@ function position() {
 }
 function scrollToPos(pos) {
   const div = container.querySelector(`[data-page="${Math.floor(pos)}"]`);
-  if (div) container.scrollTop = div.offsetTop - 8 + (pos % 1) * div.offsetHeight;
+  if (div) container.scrollTop = div.offsetTop - edge() + (pos % 1) * div.offsetHeight;
 }
 const done = (page) => (page + columns() > doc.numPages ? { status: 'done' } : {});
 function savePos() {
@@ -244,14 +257,21 @@ function paintFit() {
 function relayout() {
   if (!doc || !base_ || !container.clientWidth) return;
   lastBox = box();
-  resizeAroundCenter();
+  if (touchUI.matches) { // rotation: the line at the top stays at the top
+    const keep = anchor, space = room();
+    glide = Date.now() + 300;
+    pageDivs().forEach((d) => size(d, space));
+    scrollToPos(keep);
+    container.scrollLeft = (container.scrollWidth - container.clientWidth) / 2;
+    setCurrent(Math.floor(keep), false);
+  } else resizeAroundCenter();
   redraw();
 }
 
 let zoomSave = 0, sharpen = 0;
 // Ease towards the wanted zoom, keeping the middle of the screen in place; redraw sharp when it settles.
 function setZoom(next) {
-  if (!doc) return;
+  if (!doc || touchUI.matches) return;
   target = Math.min(Math.max(next, 0), 1);
   clearTimeout(zoomSave);
   zoomSave = setTimeout(() => localStorage.setItem('zoom', target), 200); // once per gesture, not per wheel tick
@@ -295,6 +315,8 @@ let held = 0;
 function setView(next, widths = null) {
   const page = held || current, kind = view;
   held = 0;
+  mag = 1;
+  container.classList.remove('magnified');
   view = next;
   monitors = widths;
   if (next !== 'all') localStorage.setItem('view', next);
@@ -368,7 +390,7 @@ async function drawPage(div) {
     const viewport = page.getViewport({ scale: size(div) });
     if (above) container.scrollTop += div.offsetHeight - height; // keep the reading line still
     // Cap the canvas so phones do not run out of memory; one full-width page gets more, many side by side less.
-    const limit = matchMedia('(pointer: coarse)').matches || columns() > 2 ? 5e6 : 12e6;
+    const limit = touchUI.matches && mag > 1.2 ? 9e6 : matchMedia('(pointer: coarse)').matches || columns() > 2 ? 5e6 : 12e6;
     const ratio = Math.min(window.devicePixelRatio || 1, monitors ? 1.25 : columns() > 2 ? 1.5 : 4, Math.sqrt(limit / (viewport.width * viewport.height)));
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(viewport.width * ratio);
@@ -396,7 +418,7 @@ function goTo(n, record = true) {
   const near = Math.abs(page - current) <= columns();
   if (record && !near) document.dispatchEvent(new CustomEvent('jump', { detail: { id: book.id, from: current, to: page } }));
   glide = near && !calm.matches ? Date.now() + 500 : 0;
-  container.scrollTo({ top: div.offsetTop - 8, behavior: glide ? 'smooth' : 'instant' });
+  container.scrollTo({ top: div.offsetTop - edge(), behavior: glide ? 'smooth' : 'instant' });
   setCurrent(page);
 }
 
@@ -411,6 +433,7 @@ function setCurrent(page, keep = true) {
   markChapter();
   document.querySelector('#thumbs .here')?.classList.remove('here');
   $(`#thumbs [data-thumb="${page}"]`)?.classList.add('here');
+  container.dispatchEvent(new CustomEvent('pagechange', { detail: { page, total: doc.numPages } }));
   if (page !== current) {
     current = page;
     if (keep) book.update({ page, ...done(page) });
@@ -425,6 +448,7 @@ container.addEventListener('scroll', () => {
   cancelAnimationFrame(frame);
   clearTimeout(moveTimer);
   moveTimer = setTimeout(savePos, 150);
+  if (touchUI.matches && doc && box() === lastBox) anchor = position(); // not while the screen is turning
   if (Date.now() < glide) return;
   frame = requestAnimationFrame(() => {
     if (!doc) return;
@@ -471,7 +495,26 @@ function paintAdd() {
   add.querySelector('small').textContent = saved ? 'Tap to remove' : 'One tap, or press B';
   for (const li of document.querySelectorAll('#bookmarks li[data-page]')) li.classList.toggle('here', Number(li.dataset.page) === current);
 }
+// Small picture of a bookmarked page in the list, drawn once per book.
+const previews = new Map();
+async function preview(li) {
+  const n = Number(li.dataset.page), mine = session, slot = li.querySelector('.bm-num');
+  if (!previews.has(n)) previews.set(n, doc.getPage(n).then(async (page) => {
+    const viewport = page.getViewport({ scale: 132 / page.getViewport({ scale: 1 }).width });
+    const canvas = Object.assign(document.createElement('canvas'), { width: viewport.width, height: viewport.height });
+    await page.render({ canvas, viewport }).promise;
+    return canvas.toDataURL('image/jpeg', 0.8);
+  }).catch(() => ''));
+  const url = await previews.get(n);
+  if (url && mine === session) slot.replaceChildren(Object.assign(document.createElement('img'), { src: url, alt: '' }), tag('b', { textContent: n }));
+}
+// A bookmarked page is marked on the page itself (reader.css).
+function paintPages() {
+  const marked = new Set(book.get().bookmarks.map((b) => b.page));
+  for (const div of pageDivs()) div.classList.toggle('bookmarked', marked.has(Number(div.dataset.page)));
+}
 function renderBookmarks() {
+  paintPages(); // first: the list below may wait while you type
   if (document.activeElement?.closest('#bookmarks input')) return; // never redraw under your typing
   const marks = book.get().bookmarks;
   const add = tag('button', { className: 'bm-add', onclick: toggleBookmark }, tag('span', { className: 'bm-icon', innerHTML: RIBBON }), tag('span', {}, tag('strong'), tag('small')));
@@ -489,6 +532,7 @@ function renderBookmarks() {
     li.dataset.page = mark.page;
     return li;
   });
+  if (touchUI.matches) cards.forEach(preview);
   $('#bookmarks').replaceChildren(tag('li', { className: 'bm-top' }, add), ...cards,
     ...(marks.length ? [] : [tag('li', { className: 'bm-empty', textContent: 'Your saved pages show up here, on all your devices.' })]));
   paintAdd();
@@ -734,7 +778,7 @@ async function makeCover(mine) {
 }
 
 function closeDrawer() {
-  if (window.innerWidth <= 900) $('#reader').classList.remove('side-open');
+  if (window.innerWidth <= 900 || (touchUI.matches && window.innerHeight <= 500)) $('#reader').classList.remove('side-open');
 }
 $('#sideBtn').onclick = () => $('#reader').classList.toggle('side-open');
 container.addEventListener('click', closeDrawer);
@@ -776,16 +820,55 @@ addEventListener('keydown', (e) => {
   if (e.key === '0') setZoom(1); else zoomBy(e.key === '-' ? -0.2 : 0.2);
 });
 
+// Smallest magnification shows the whole page.
+function minMag() {
+  const div = container.querySelector(`[data-page="${current}"]`);
+  if (!div || !base_) return 1;
+  const space = room(), w = Number(div.dataset.w) || base_.width, h = Number(div.dataset.h) || base_.height;
+  return Math.min(1, (space.h / h) / (space.w / w));
+}
+export const magnification = () => mag;
+// Zooms so the point of the page at (fromX, fromY) lands at (x, y).
+export function magnify(next, x, y, fromX = x, fromY = y) {
+  if (!doc || !base_) return;
+  let at = null;
+  for (const d of pageDivs()) {
+    if (at && d.getBoundingClientRect().top > fromY) break;
+    at = d;
+  }
+  if (!at) return;
+  const before = at.getBoundingClientRect();
+  const fx = (fromX - before.left) / before.width, fy = (fromY - before.top) / before.height;
+  mag = Math.min(Math.max(next, minMag()), 5);
+  container.classList.toggle('magnified', mag > 1.001);
+  container.classList.add('zooming');
+  clearTimeout(sharpen);
+  glide = Date.now() + 300;
+  const space = room();
+  pageDivs().forEach((d) => size(d, space));
+  const after = at.getBoundingClientRect();
+  container.scrollLeft += after.left + fx * after.width - x;
+  container.scrollTop += after.top + fy * after.height - y;
+  sharpen = setTimeout(() => { if (doc) { redraw(); anchor = position(); } container.classList.remove('zooming'); }, 220);
+}
+
 const spread = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-let pinch = 0;
-container.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = spread(e.touches); }, { passive: true });
+const middle = (t) => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+let pinch = 0, pinchAt = null;
+container.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pinch = spread(e.touches); pinchAt = middle(e.touches); } }, { passive: true });
 container.addEventListener('touchmove', (e) => {
   if (!pinch || e.touches.length !== 2) return;
   e.preventDefault();
-  const ratio = spread(e.touches) / pinch;
-  zoomBy(ratio - 1);
+  const ratio = spread(e.touches) / pinch, at = middle(e.touches);
+  if (touchUI.matches) magnify(mag * ratio, ...at, ...pinchAt); else zoomBy(ratio - 1);
   pinch = spread(e.touches);
+  pinchAt = at;
 }, { passive: false });
+container.addEventListener('touchend', (e) => {
+  if (e.touches.length > 1 || !pinch) return;
+  pinch = 0;
+  if (touchUI.matches && mag !== 1 && Math.abs(mag - 1) < 0.08) magnify(1, ...pinchAt);
+}, { passive: true });
 // iOS Safari would otherwise zoom the whole page.
 $('#reader').addEventListener('gesturestart', (e) => e.preventDefault());
 
@@ -806,7 +889,7 @@ addEventListener('settings-synced', (e) => {
 new MutationObserver(() => {
   const list = $('#reader').classList;
   // Full screen modes hide the panel by themselves: that is not your choice.
-  if (doc && window.innerWidth > 900 && !list.contains('spanned') && !list.contains('focus')) localStorage.setItem('sideOpen', list.contains('side-open') ? '1' : '0');
+  if (doc && !touchUI.matches && window.innerWidth > 900 && !list.contains('spanned') && !list.contains('focus')) localStorage.setItem('sideOpen', list.contains('side-open') ? '1' : '0');
 }).observe($('#reader'), { attributes: true, attributeFilter: ['class'] });
 $('#tocFilter').oninput = (e) => filterToc(e.target.value);
 $('#tocExpand').onclick = () => document.querySelectorAll('#outline li').forEach((li) => setOpen(li, true));
