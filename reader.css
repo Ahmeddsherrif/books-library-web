@@ -197,3 +197,20 @@
 #reader .hl-pop input { box-sizing: border-box; width: 0; min-width: 100%; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: #ffffff0f; -webkit-user-select: text; user-select: text; }
 #reader .hl-pop input[hidden] { display: none; }
 @media (pointer: coarse) { #reader .hl-pop button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; } #reader .hl-pop input { height: 40px; } .hl-pop svg { width: 19px; height: 19px; } }
+
+/* PC side panel: crisper text. An opaque scroller lets Windows keep ClearType, and whole sizes and lighter greys read sharper. */
+@media (hover: hover) and (pointer: fine) {
+  #reader #readerBody aside { --muted: #a9afba; --soft-text: #b3b9c4; }
+  #reader #readerBody aside :is(#outline, #findResults, #bookmarks, #thumbs, #hlList) { background-color: var(--surface); }
+  #reader #readerBody aside #outline button { font-size: 14px; }
+}
+
+/* Side panel tabs: an icon over each name, the open one tinted. */
+#reader#reader#reader #readerBody aside .tabs { gap: 2px; padding: 4px; border-radius: 16px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+#reader#reader#reader #readerBody aside .tabs button:not([data-tab="searchPane"]), #reader#reader#reader:not(html.pv *) #readerBody aside .tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 50px; padding: 6px 0; border-radius: 12px; font-size: 10.5px; font-weight: 600; }
+#reader#reader#reader #readerBody aside .tabs button.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+#reader#reader#reader #readerBody aside .tabs svg { width: 18px; height: 18px; flex: none; }
+
+/* Bookmark and highlight cards: chapter names wrap onto two lines instead of being cut off. */
+#reader#reader#reader :is(#bookmarks, #hlList) .bm-text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; text-align: left; line-height: 1.35; font-size: 13.5px; font-weight: 600; color: var(--text); }
+#reader#reader#reader #bookmarks .bm-text small { margin-top: 3px; }

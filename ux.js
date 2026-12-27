@@ -437,11 +437,26 @@ document.addEventListener('drop', (e) => {
 });
 
 /* ---------- highlight all ---------- */
+// Stored as fractions of the page, so the boxes stay on their words at any zoom.
+function boxMatch(range) {
+  const layer = range.startContainer.parentElement.closest('#pages .textLayer');
+  if (!layer) return false;
+  const page = layer.parentElement, box = page.getBoundingClientRect();
+  let marks = page.querySelector(':scope > .find-layer');
+  if (!marks) page.insertBefore(marks = Object.assign(document.createElement('div'), { className: 'find-layer' }), layer);
+  for (const r of range.getClientRects()) {
+    const i = document.createElement('i');
+    i.style.cssText = `left:${(r.left - box.left) / box.width * 100}%;top:${(r.top - box.top) / box.height * 100}%;width:${r.width / box.width * 100}%;height:${r.height / box.height * 100}%`;
+    marks.append(i);
+  }
+  return true;
+}
 function paint() {
   if (!window.Highlight || !CSS.highlights) return;
   const reading = !inLibrary();
   const q = (reading ? rdr.query() : $('#search').value.trim()).toLowerCase();
   const ranges = [];
+  for (const old of $$('#pages .find-layer')) old.remove();
   if (q) for (const root of $$(reading ? '.textLayer, #findResults' : '#grid .title, #grid h3, #grid .info > .muted')) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node; (node = walker.nextNode());) {
@@ -454,7 +469,8 @@ function paint() {
       }
     }
   }
-  CSS.highlights.set('find', new Highlight(...ranges));
+  // Book pages get real boxes: Safari paints ::highlight in the wrong place on the stretched, invisible text.
+  CSS.highlights.set('find', new Highlight(...ranges.filter((r) => !boxMatch(r))));
 }
 document.addEventListener('rendered', () => { $$('.card, #views [data-id]').forEach((c) => { c.draggable = true; }); paintSelection(); paint(); });
 document.addEventListener('paint-hits', paint);

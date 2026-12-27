@@ -24,13 +24,18 @@ function set(name) {
   if (name === 'sync') dispatchEvent(new Event('transfers-open'));
 }
 // The top bar names the page, as on every other screen.
-const TITLES = { history: ['Reading history', 'Where you stopped, when, and on which device'], sync: ['Transfers', ''], highlights: ['Highlights', ''] };
+const TITLES = { history: ['Reading history', ''], sync: ['Transfers', ''], highlights: ['Highlights', ''] };
 function title() {
   if (!TITLES[current]) return;
   if (current === 'highlights') { $('#viewTitle').textContent = 'Highlights'; return; } // its page writes the count
   if (current === 'sync') { $('#viewTitle').textContent = 'Transfers'; return; } // its page writes the count
   [$('#viewTitle').textContent, $('#viewSub').textContent] = TITLES[current];
+  if (current === 'history') $('#viewSub').textContent = historyCount;
 }
+let historyCount = '';
+// The History buttons live in the top bar, where other screens keep theirs. Phones keep them on the page.
+const actions = h('div', { id: 'histActions' });
+$('#library main > header').append(actions);
 document.addEventListener('rendered', title);
 // Every other sidebar destination already calls hideLogs, so leaving a page hooks in there.
 const hide = window.hideLogs;
@@ -157,10 +162,15 @@ function draw() {
     draw();
   };
 
+  const tools = () => [
+    h('button', { textContent: 'Clear history', onclick: clear }),
+    h('button', { className: 'pclear', textContent: 'Save for offline', title: 'Keep every book in progress on this device', onclick: () => window.shelf.downloadMany(places.map((p) => p.id)) })];
+  actions.replaceChildren(...tools());
+  historyCount = places.length ? `${places.length} in progress` : '';
+  title();
+
   view.replaceChildren(...[
-    h('div', { className: 'phead' }, h('h2', { textContent: 'Reading history' }), h('p', { textContent: 'Where you stopped, when, and on which device.' }),
-      h('button', { className: 'pclear', textContent: 'Save for offline', title: 'Keep every book in progress on this device', onclick: () => window.shelf.downloadMany(places.map((p) => p.id)) }),
-      h('button', { textContent: 'Clear history', onclick: clear })),
+    h('div', { className: 'phead' }, h('h2', { textContent: 'Reading history' }), h('p', { textContent: 'Where you stopped, when, and on which device.' }), ...tools()),
     last ? (() => {
       const b = byId.get(last.id);
       return h('div', { className: 'pcard left-off' }, cover(b),

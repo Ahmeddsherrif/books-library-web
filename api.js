@@ -293,16 +293,16 @@
     send(true).catch(() => {});
   };
   const pull = (maxAge = 0) => (!navigator.onLine || Date.now() < retryAt || (!waiting() && Date.now() - lastPull < maxAge) ? Promise.resolve() : pushMeta());
-  const back = () => { failures = retryAt = 0; pull(30000); };
+  const back = () => { failures = retryAt = 0; pull(2000); };
   document.addEventListener('visibilitychange', () => (document.hidden ? flush() : back()));
   addEventListener('pagehide', flush);
   addEventListener('focus', back);
   addEventListener('online', () => { failures = retryAt = 0; pull(); });
   for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, () => { lastActive = Date.now(); }, { capture: true, passive: true });
-  // Queued edits retry on their own. News from other devices: every 30 s in use, every 2 minutes once idle, not after 10.
+  // Queued edits retry on their own. News from other devices while on screen: every 10 s in use, every minute once idle.
   setInterval(() => {
     const idle = Date.now() - lastActive;
-    if (!timer && (waiting() || (!document.hidden && idle < 10 * 60000))) pull(idle < 2 * 60000 ? 30000 : 120000);
+    if (!timer && (waiting() || !document.hidden)) pull(idle < 2 * 60000 ? 10000 : 60000);
   }, 4000);
 
   async function clearData() {
@@ -726,11 +726,10 @@
       write('dirty', pending);
       write('meta', next);
       emit('sync-queue');
-      // Edits go out after a short pause. Scrolling only moves the position, so that waits far longer:
-      // the device already has it, and closing or hiding the app sends it at once.
+      // Edits go out after a short pause, a reading position a little later, so other devices can follow.
       clearTimeout(timer);
       if (!since1) since1 = Date.now();
-      const [pause, longest] = eager ? [1200, 5000] : [20000, 60000];
+      const [pause, longest] = eager ? [1200, 5000] : [3000, 10000];
       timer = setTimeout(pushMeta, Math.max(0, Math.min(pause, since1 + longest - Date.now())));
     },
     getPdf: async (id) => {

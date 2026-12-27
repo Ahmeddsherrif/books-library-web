@@ -121,8 +121,8 @@ html.pv #reader#reader #readerBody aside { position: fixed; z-index: 50; top: au
 html.pv #reader#reader:not(.side-open) #readerBody aside { display: none; }
 html.pv #reader#reader #readerBody aside::before { content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; border-radius: 5px; translate: -50% 0; background: #ffffff38; }
 html.pv #reader#reader #pvDone { position: absolute; top: 16px; right: calc(var(--sar) + 14px); display: block; min-height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: #ffffff17; color: #fff; font-size: 16px; font-weight: 600; }
-html.pv #reader#reader #readerBody aside .tabs { display: grid; flex: none; grid-template-columns: repeat(4, auto); gap: 0; padding: 2px; border-radius: 99px; background: #7676803d; }
-html.pv #reader#reader #readerBody aside .tabs button { min-height: 32px; border-radius: 99px; color: #fff; font-size: 13px; font-weight: 500; }
+html.pv #reader#reader #readerBody aside .tabs { display: grid; flex: none; grid-template-columns: repeat(4, minmax(0, auto)); gap: 0; padding: 2px; border-radius: 99px; background: #7676803d; }
+html.pv #reader#reader #readerBody aside .tabs button { min-height: 32px; min-width: 0; padding-inline: 2px; border-radius: 99px; color: #fff; font-size: 12px; font-weight: 500; }
 html.pv #reader#reader #readerBody aside .tabs button.on { background: #636366; font-weight: 600; }
 html.pv #reader#reader #readerBody aside .tabs [data-tab="searchPane"], html.pv #reader #searchPane { display: none !important; }
 html.pv #reader#reader #readerBody aside .tabs [data-tab="thumbs"] { order: -1; }

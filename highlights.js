@@ -67,6 +67,15 @@ window.alignText = (layer, spans, items, viewport) => {
     const top = viewport.convertToViewportPoint(x, y)[1] - d * viewport.scale * base;
     span.style.top = `${(top / viewport.height) * 100}%`;
   });
+  // Safari can draw this invisible text wider or narrower than pdf.js measured it: stretch each line to the PDF's width.
+  const whole = layer.getBoundingClientRect().width;
+  spans.map((span, n) => {
+    const { str, width, transform: [a, b, c] } = texts[n];
+    const scale = parseFloat(span.style.getPropertyValue('--scale-x'));
+    if (b || c || a <= 0 || str.length < 2 || !scale || !whole || !span.isConnected) return null;
+    const drawn = span.getBoundingClientRect().width / whole, wanted = (width * viewport.scale) / viewport.width;
+    return drawn && Math.abs(wanted / drawn - 1) > 0.005 ? [span, (scale * wanted) / drawn] : null;
+  }).forEach((fix) => fix?.[0].style.setProperty('--scale-x', fix[1]));
 };
 // An invisible end block stops a drag through a gap from jumping to the whole page (as in the pdf.js viewer).
 const ends = new Map();

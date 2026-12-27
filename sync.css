@@ -271,3 +271,19 @@ dialog.dupes::backdrop { background: #000a; backdrop-filter: blur(4px); }
 .dupes button.yes { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .dupes button.risk { color: var(--danger); }
 .dupes button:disabled { opacity: .5; }
+
+/* History: the same top bar as the other screens, with the full title on the left and controls on the right. */
+#histActions { display: none; }
+@media (min-width: 641px) {
+  html #library#library[data-page="history"] main > header > #histActions { display: flex !important; gap: 10px; }
+  html #library#library[data-page="history"] main > header .ptitle { flex: 1 1 auto; max-width: none; }
+  html #library#library[data-page="history"] main > header .ptitle h2 { flex: none; }
+  #library[data-page="history"] #histActions button { height: 44px; border-radius: 12px; white-space: nowrap; }
+  #library[data-page="history"] #histActions .pclear { border-color: transparent; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  #library[data-page="history"] #historyPage .phead { display: none; }
+}
+/* One highlighted item in the sidebar: while another screen is open, the library filter is not the current place. */
+html #library#library#library:is([data-page], .show-stats, .show-logs) > aside :is(#filters, #trashSlot, #statuses, #categories, #tags) .navbtn.on,
+html #library#library#library:is([data-page], .show-stats, .show-logs) > aside details:not(.fly):has(.navbtn.on) > summary { background: transparent !important; box-shadow: none !important; border-color: transparent !important; color: #9aa1ba !important; }
+/* The Activity log marks its own button, like every other screen. */
+html #library#library#library.show-logs > aside #open-logs.on.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }

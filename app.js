@@ -610,18 +610,17 @@ await import('./highlights-page.js');
 async function reopen(id) {
   const file = state.files.find((f) => f.id === id);
   if (!file) return;
-  const { pos, page, updatedAt } = book(file);
   let zoom = localStorage.getItem('zoom');
   addEventListener('settings-synced', (e) => { if (e.detail.includes('zoom')) zoom = localStorage.getItem('zoom'); }, { once: true });
-  let moved = false; // you, or another device, went somewhere else in the meantime
+  let moved = false; // you went somewhere else in the meantime
   const touch = () => { moved = true; };
   for (const type of ['wheel', 'pointerdown', 'keydown', 'touchstart']) addEventListener(type, touch, { capture: true, once: true });
-  addEventListener('meta-synced', (e) => { const b = e.detail.books[id]; if (b && b.updatedAt > updatedAt && b.page !== page) moved = true; }, { once: true });
   await open(id);
   if (openId !== id || !window.reader.book()) return;
   if (localStorage.getItem('spread') === '1') await window.spanRestore?.();
   if (zoom !== null) window.reader.zoom(Number(zoom));
   await new Promise((r) => setTimeout(r, 700)); // the window and the pages settle first
+  const { pos, page } = book(file);
   if (openId === id && !moved) window.reader.sync(pos >= 1 && Math.abs(Math.floor(pos) - page) <= 12 ? pos : page, page);
 }
 const scrolled = () => { try { return JSON.parse(localStorage.getItem('bookslibrary.scroll')) || {}; } catch { return {}; } };

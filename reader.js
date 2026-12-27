@@ -65,7 +65,6 @@ document.querySelector('[data-tab="thumbs"]')?.addEventListener('click', () => {
 export async function openReader(key, getData, handle) {
   closeReader(true);
   const mine = session;
-  const saved_ = handle.get();
   book = handle;
   $('#bookTitle').textContent = book.get().title.replace(/^_+/, '').replace(/_+/g, ' ');
   const saved = localStorage.getItem('theme');
@@ -76,6 +75,7 @@ export async function openReader(key, getData, handle) {
   doc = loaded;
   task = loadedBooks.get(key)?.task;
   trim();
+  const saved_ = handle.get(); // only now: another device's page may have arrived while loading
   const start = Math.min(Math.max(saved_.page, 1), doc.numPages);
   const pos = Math.floor(saved_.pos) && Math.abs(Math.floor(saved_.pos) - start) <= 12 ? saved_.pos : start;
   current = start;
@@ -97,6 +97,9 @@ export async function openReader(key, getData, handle) {
   }
   await layout(pos);
   if (mine !== session) return;
+  const late = handle.get();
+  if (late.page !== start) window.reader.sync(Math.abs(Math.floor(late.pos) - late.page) <= 1 ? late.pos : late.page, late.page);
+  else markSeen();
   renderBookmarks();
   container.focus();
   whenIdle(() => {
@@ -189,10 +192,16 @@ function scrollToPos(pos) {
   const div = container.querySelector(`[data-page="${Math.floor(pos)}"]`);
   if (div) container.scrollTop = div.offsetTop - edge() + (pos % 1) * div.offsetHeight;
 }
+// Where this view last was. Unless it has moved since, it says nothing, so it cannot undo another device's page.
+let seen = { pos: 0, page: 0 };
+const here = () => Math.round(position() * 1000) / 1000;
+const markSeen = () => { seen = { pos: here(), page: current }; };
 const done = (page) => (page + columns() > doc.numPages ? { status: 'done' } : {});
 function savePos() {
   if (!doc || !book || !container.clientHeight || !pageDivs().length) return;
-  const pos = Math.round(position() * 1000) / 1000;
+  const pos = here();
+  if (current === seen.page && Math.abs(pos - seen.pos) <= 0.004) return;
+  seen = { pos, page: current };
   if (Math.abs(pos - (book.get().pos || 0)) > 0.004 || current !== book.get().page) book.update({ pos, page: current, ...done(current) });
 }
 // Capture phase: runs before the sync module sends the position.
@@ -256,15 +265,17 @@ function paintFit() {
 // Screen or layout changed: refit.
 function relayout() {
   if (!doc || !base_ || !container.clientWidth) return;
+  savePos(); // keep a move that was not saved yet
   lastBox = box();
+  glide = Date.now() + 300;
   if (touchUI.matches) { // rotation: the line at the top stays at the top
     const keep = anchor, space = room();
-    glide = Date.now() + 300;
     pageDivs().forEach((d) => size(d, space));
     scrollToPos(keep);
     container.scrollLeft = (container.scrollWidth - container.clientWidth) / 2;
     setCurrent(Math.floor(keep), false);
   } else resizeAroundCenter();
+  markSeen();
   redraw();
 }
 
@@ -994,6 +1005,7 @@ window.reader = {
     current = Math.min(page, doc.numPages);
     scrollToPos(pos);
     setCurrent(current);
+    markSeen();
   },
   page: () => current,
   zoom: (value) => setZoom(value),

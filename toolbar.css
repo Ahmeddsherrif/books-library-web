@@ -8,7 +8,7 @@
 .seg .ic,.sortbox+.tool .ic{display:flex}
 #tools .tool{height:38px;border-radius:12px;background:#0f1115;border:1px solid #20232a;font-size:13px}
 #tools>.sortbox{height:38px;padding:0 4px 0 12px;border-radius:12px;background:#0f1115;border-color:#20232a}
-#library #tools .sortbox #sort{display:block;height:30px;border:0;background-color:transparent;font-size:13px}
+#library #tools .sortbox #sort{display:inline-flex;align-items:center;white-space:nowrap;height:30px;border:0;background-color:transparent;font-size:13px}
 
 #tools>.colbar{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:10px 12px 12px;border:1px solid #1c1f25;border-radius:16px;background:#0b0c0f;overflow:visible}
 #tools>.colbar.listmode{display:none}

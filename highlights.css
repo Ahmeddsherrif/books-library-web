@@ -121,3 +121,7 @@ dialog.hl-review::backdrop { background: #000c; backdrop-filter: blur(8px); -web
 #reader #hlStep[hidden] { display: none; }
 #reader #hlStep button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; font-size: 20px; }
 #reader #hlStep span { min-width: 120px; text-align: center; }
+
+/* Search matches on a book page. */
+#pages .find-layer { position: absolute; inset: 0; pointer-events: none; }
+#pages .find-layer i { position: absolute; border-radius: 2px; background: #f2a65a80; }
