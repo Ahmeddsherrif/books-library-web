@@ -9,8 +9,12 @@ const lib = window.lib, api = window.api;
 const $ = (s) => document.querySelector(s);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.flat(Infinity).filter((k) => k != null && k !== false)); return n; };
 const KEY = 'bookslibrary.views';
-const ui = { mode: 'grid', filters: {}, group: '', sort: '', dir: 1, hidden: ['added', 'favorite'], order: [], widths: {}, stats: false, closed: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+const ui = { mode: 'grid', filters: {}, group: '', sort: '', dir: 1, hidden: ['added'], order: [], widths: {}, stats: false, closed: [], ...JSON.parse(localStorage.getItem(KEY) || '{}') };
 const keep = () => localStorage.setItem(KEY, JSON.stringify(ui));
+// Views saved while books could be starred: drop what pointed at that column.
+delete ui.filters.favorite;
+if (ui.group === 'favorite') ui.group = '';
+if (ui.sort === 'favorite') ui.sort = '';
 // Once, for views saved before grouping became the default.
 if (!ui.tidy) { Object.assign(ui, { tidy: true, group: ui.group || 'category', hidden: [...new Set([...ui.hidden, 'pages', 'time'])] }); keep(); }
 ui.folded ||= [];
@@ -38,8 +42,7 @@ const builtIn = () => [
   { key: 'pages', label: 'Pages', type: 'number' },
   { key: 'time', label: 'Time spent', type: 'number', get: (b) => Math.round(total(b.file.id) / 60), show: (v) => clock(v * 60) },
   { key: 'lastOpened', label: 'Last read', type: 'date', get: (b) => (b.lastOpened ? day(b.lastOpened) : '') },
-  { key: 'added', label: 'Added', type: 'date', get: (b) => (b.file.created ? day(b.file.created) : '') },
-  { key: 'favorite', label: 'Favorite', type: 'checkbox', edit: true }
+  { key: 'added', label: 'Added', type: 'date', get: (b) => (b.file.created ? day(b.file.created) : '') }
 ];
 const columns = () => [...builtIn(), ...fields().map((f) => ({ ...f, key: `p:${f.name}`, label: f.name, edit: true, custom: true, get: (b) => b.props?.[f.name] ?? (f.type === 'checkbox' ? false : '') }))];
 const val = (c, b) => (c.get ? c.get(b) : b[c.key] ?? '');
@@ -255,17 +258,20 @@ const grouping = (list, skip) => {
   const used = grouped(list, by).filter(([, , books]) => books.length);
   return used.length === 1 && used[0][0] === '' ? null : by;
 };
-const foldKey = (by, value) => `${by.key}:${value}`;
-const folded = (by, value) => ui.folded.includes(foldKey(by, value));
-const fold = (by, value) => { const k = foldKey(by, value); ui.folded = folded(by, value) ? ui.folded.filter((x) => x !== k) : [...ui.folded, k]; apply(); };
+// On the board each column folds on its own, so the key carries the column.
+const foldKey = (by, value, lane) => `${by.key}:${value}${lane ? `@${lane}` : ''}`;
+const folded = (by, value, lane) => ui.folded.includes(foldKey(by, value, lane));
+const fold = (by, value, lane) => { const k = foldKey(by, value, lane); ui.folded = folded(by, value, lane) ? ui.folded.filter((x) => x !== k) : [...ui.folded, k]; apply(); };
+// The fold bar of a group, shared with the highlights page: checkbox, chevron, name, count.
+const foldBar = ({ box, name, count, open, toggle, lead }) => h('div', { className: 'ghead' }, box,
+  h('button', { className: 'gfold', ariaExpanded: String(open), onclick: toggle },
+    h('em', { textContent: '›' }), lead, h('b', { textContent: name }), h('span', { textContent: count })));
 // A group header: a checkbox that selects the whole group, beside the fold button.
-const groupHead = (by, value, name, ids) => {
+const groupHead = (by, value, name, ids, lane) => {
   const box = h('input', { type: 'checkbox', className: 'gpick', ariaLabel: `Select all in ${name}`, title: `Select all ${ids.length} in ${name}`,
     onchange: () => { ids.forEach((id) => (box.checked ? window.ux.selected.add(id) : window.ux.selected.delete(id))); window.ux.paint(); } });
   box.dataset.ids = JSON.stringify(ids);
-  const head = h('div', { className: 'ghead' }, box,
-    h('button', { className: 'gfold', ariaExpanded: String(!folded(by, value)), onclick: () => fold(by, value) },
-      h('em', { textContent: '›' }), by.type === 'tags' && value ? dot(value) : null, h('b', { textContent: name }), h('span', { textContent: ids.length })));
+  const head = foldBar({ box, name, count: ids.length, open: !folded(by, value, lane), toggle: () => fold(by, value, lane), lead: by.type === 'tags' && value ? dot(value) : null });
   if (by.key === 'status') head.style.setProperty('--g', stateColor(value));
   return head;
 };
@@ -280,7 +286,10 @@ const apply = () => { keep(); lib.render(); };
 function foldAll() {
   const by = grouping(shownBooks, ui.mode === 'board' ? 'status' : '');
   if (!by) return null;
-  const keys = grouped(shownBooks, by).filter(([, , books]) => books.length).map(([v]) => foldKey(by, v));
+  const used = (books) => grouped(books, by).filter(([, , inside]) => inside.length);
+  const keys = ui.mode === 'board'
+    ? states().flatMap(({ id }) => used(shownBooks.filter((b) => stateOf(b.status) === id)).map(([v]) => foldKey(by, v, id)))
+    : used(shownBooks).map(([v]) => foldKey(by, v));
   const all = keys.every((k) => ui.folded.includes(k));
   return h('button', { className: 'tool', textContent: all ? 'Expand all' : 'Collapse all', onclick: () => { ui.folded = all ? ui.folded.filter((k) => !keys.includes(k)) : [...new Set([...ui.folded, ...keys])]; apply(); } });
 }
@@ -344,7 +353,7 @@ function toolbar() {
   const pickAll = h('input', { type: 'checkbox', className: 'pickall', ariaLabel: 'Select all shown' });
   pickAll.onchange = () => (pickAll.checked ? window.ux?.selectAll() : window.ux?.clear());
   // The same header dropdowns as the list, grouped by what they describe (list view has them in its headers).
-  const groupOf = (c) => (['title', 'author'].includes(c.key) ? 'Book' : c.custom || ['status', 'category', 'tags', 'favorite'].includes(c.key) ? 'Organize' : 'Reading');
+  const groupOf = (c) => (['title', 'author'].includes(c.key) ? 'Book' : c.custom || ['status', 'category', 'tags'].includes(c.key) ? 'Organize' : 'Reading');
   const shownCols = shownColumns();
   if (ui.filterBar) parts.push(h('div', { className: `colbar${ui.mode === 'list' ? ' listmode' : ''}` },
     h('label', { className: 'colall' }, pickAll, h('span', { textContent: 'Select all' })),
@@ -364,7 +373,7 @@ function toolbar() {
 }
 
 const paintPickAll = () => {
-  for (const box of document.querySelectorAll('input.gpick')) {
+  for (const box of document.querySelectorAll('input.gpick[data-ids]')) {
     const ids = JSON.parse(box.dataset.ids), k = ids.filter((id) => window.ux?.selected.has(id)).length;
     box.checked = k > 0 && k === ids.length;
     box.indeterminate = k > 0 && k < ids.length;
@@ -387,14 +396,14 @@ const pick = (b) => {
 };
 
 /* ---------- CSV: export, edit anywhere (a spreadsheet or an AI), import ---------- */
-const BASE = ['title', 'author', 'category', 'labels', 'status', 'favorite', 'trashed'];
+const BASE = ['title', 'author', 'category', 'labels', 'status', 'trashed'];
 // For context and backup; never imported.
 const MORE = ['current_page', 'progress', 'pages', 'minutes_read', 'daily_minutes', 'last_opened', 'date_added', 'size_mb', 'bookmarks'];
 const INFO = ['id', 'file', ...MORE];
 const allBooks = () => lib.state.files.map((f) => ({ file: f, ...lib.book(f) }));
 const trashedBooks = () => (lib.state.trash || []).map((f) => ({ file: f, ...lib.book(f), trashed: true }));
 // Friendly column names in the workbook; the import maps them back.
-const HEADS = { title: 'Title', author: 'Author', category: 'Category', labels: 'Labels', status: 'Status', favorite: 'Favorite', trashed: 'In Trash', current_page: 'Page', progress: 'Progress %', pages: 'Pages', minutes_read: 'Minutes read', daily_minutes: 'Minutes by day', last_opened: 'Last opened', date_added: 'Date added', size_mb: 'Size MB', bookmarks: 'Bookmarks', file: 'File name', id: 'ID' };
+const HEADS = { title: 'Title', author: 'Author', category: 'Category', labels: 'Labels', status: 'Status', trashed: 'In Trash', current_page: 'Page', progress: 'Progress %', pages: 'Pages', minutes_read: 'Minutes read', daily_minutes: 'Minutes by day', last_opened: 'Last opened', date_added: 'Date added', size_mb: 'Size MB', bookmarks: 'Bookmarks', file: 'File name', id: 'ID' };
 const tint = (hex, share = 0.25) => `#${[1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * share).toString(16).padStart(2, '0')).join('')}`;
 const header = (names) => names.map((v) => ({ v, bold: true, fill: '#1f2430', color: '#ffffff' }));
 function exportBooks(only) {
@@ -413,12 +422,12 @@ function exportBooks(only) {
   const marks = (b) => b.bookmarks.map((m) => `p. ${m.page}${m.label ? ` ${m.label}` : ''}`).join('; ');
   const labels = labelList(), end = Math.max(chosen.length + 1, 2) + 200;
   const painted = (v, color) => (v && color ? { v, fill: tint(color) } : v);
-  const keys = ['title', 'author', 'category', 'labels', 'status', 'favorite', ...extra, 'trashed', ...MORE, 'file', 'id'];
+  const keys = ['title', 'author', 'category', 'labels', 'status', ...extra, 'trashed', ...MORE, 'file', 'id'];
   const books = chosen.map((b) => {
     const values = {
       title: { v: b.title, bold: true }, author: b.author, category: painted(b.category, b.category && categoryColor(b.category)),
       labels: painted(b.tags.join('; '), b.tags[0] && colorOf(b.tags[0])), status: painted(stateName(b.status), stateColor(b.status)),
-      favorite: b.favorite ? 'yes' : 'no', trashed: b.trashed ? 'yes' : 'no', current_page: b.page,
+      trashed: b.trashed ? 'yes' : 'no', current_page: b.page,
       progress: b.pages ? Math.round((b.page / b.pages) * 100) : 0, pages: b.pages, minutes_read: Math.round(total(b.file.id) / 60), daily_minutes: history(b.file.id),
       last_opened: date(b.lastOpened), date_added: date(b.file.created), size_mb: b.file.size ? Number((b.file.size / 1048576).toFixed(2)) : '', bookmarks: marks(b), file: b.file.name, id: b.file.id
     };
@@ -452,7 +461,7 @@ function exportBooks(only) {
     overview,
     { name: 'Books', widths: keys.map((k) => WIDE[k] || 14), hidden: [keys.indexOf('id')], freeze: [1, 1], filter: true, rows: [header(keys.map((k) => HEADS[k] || k)), ...books],
       lists: [{ ref: `${letter('category')}2:${letter('category')}${end}`, from: 'Categories!$A$2:$A$200' }, { ref: `${letter('status')}2:${letter('status')}${end}`, from: 'Statuses!$A$2:$A$200' },
-        { ref: `${letter('favorite')}2:${letter('favorite')}${end}`, from: '"yes,no"' }, { ref: `${letter('trashed')}2:${letter('trashed')}${end}`, from: '"yes,no"' }] },
+        { ref: `${letter('trashed')}2:${letter('trashed')}${end}`, from: '"yes,no"' }] },
     listSheet('Statuses', 'status', statusItems, (s) => live.filter((b) => stateOf(b.status) === s.id).length, true),
     listSheet('Categories', 'category', categoryItems, (x) => live.filter((b) => b.category === x.name).length),
     listSheet('Labels', 'labels', labels, (x) => live.filter((b) => b.tags.includes(x.name)).length)
@@ -472,7 +481,7 @@ function copyPrompt() {
     ...states().filter((s) => s.limit).map((s) => `Put at most ${s.limit} books in ${s.name}.`),
     `category is one value. Existing categories: ${list(lib.state.meta.categories)}.`,
     `labels are separated by semicolons. Existing labels: ${list(labelList().map((l) => l.name))}.`,
-    'Reuse existing names where they fit. favorite and trashed are yes or no.',
+    'Reuse existing names where they fit. trashed is yes or no.',
     'An empty cell leaves the value unchanged. To clear author, category, labels or a custom column, write a single hyphen (-).'
   ].join('\n');
   navigator.clipboard.writeText(text).then(() => lib.status('AI instructions copied.'), () => window.tell(text));
@@ -553,7 +562,7 @@ async function applyImport(head, rows, ALIAS, lists) {
     if (seen.has(b.file.id)) { issues.push(`${at}: second row for "${b.title}". Skipped.`); continue; }
     seen.add(b.file.id);
     if (row.length !== names.length) issues.push(`${at} ("${b.title}"): has ${row.length} cells, the header has ${names.length}. Check its changes.`);
-    for (const key of ['favorite', 'trashed']) if (get(key) && !/^(yes|no|true|false|1|0)$/i.test(get(key))) issues.push(`${at} ("${b.title}"): ${key} must be yes or no, not "${get(key)}". Ignored.`);
+    for (const key of ['trashed']) if (get(key) && !/^(yes|no|true|false|1|0)$/i.test(get(key))) issues.push(`${at} ("${b.title}"): ${key} must be yes or no, not "${get(key)}". Ignored.`);
     if (get('title').length > 200) issues.push(`${at}: the title is longer than 200 characters and will be cut.`);
     const wanted = get('trashed').toLowerCase();
     if (/^(yes|true|1)$/.test(wanted) && !b.trashed) toTrash.push(b.file.id);
@@ -573,7 +582,6 @@ async function applyImport(head, rows, ALIAS, lists) {
     else if (tags.length && tags.join('|') !== b.tags.join('|')) next.tags = tags;
     const word = get('status');
     if (word) { const status = stateFor(word); if (status !== stateOf(b.status)) next.status = status; }
-    if (/^(yes|no|true|false|1|0)$/i.test(get('favorite')) && /^(yes|true|1)$/i.test(get('favorite')) !== b.favorite) next.favorite = !b.favorite;
     const props = { ...b.props };
     let touched = false;
     custom.forEach((f, i) => {
@@ -642,7 +650,7 @@ async function applyImport(head, rows, ALIAS, lists) {
   const listsChanged = snapshot(finalStates, categoryNames.map((n) => [n, categoryColors[n]]), finalLabels)
     !== snapshot(states(), oldCategories.map((n) => [n, categoryColor(n)]), labelList());
   const nameOf = (id) => stateList.find((s) => s.id === id)?.name ?? stateName(id);
-  const LABEL = { title: 'Title', author: 'Author', category: 'Category', tags: 'Labels', status: 'Status', favorite: 'Favorite' };
+  const LABEL = { title: 'Title', author: 'Author', category: 'Category', tags: 'Labels', status: 'Status' };
   const show = (v) => (Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v ?? ''));
   const details = Object.entries(changed).map(([id, next]) => {
     const b = books.find((x) => x.file.id === id);
@@ -800,19 +808,24 @@ const covers = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { covers.unobserve(e.target); e.target.load(); }
 }, { rootMargin: '200px' });
 // A redraw moves the same thumbnail element into the new row, so its picture is not painted again.
-const thumbs = new Map();
-const thumb = (b) => {
-  const kept = thumbs.get(b.file.id);
-  if (kept && kept.title === b.title && !kept.used) { kept.used = true; return kept.node; }
+// One book cover, used here and on the Highlights page.
+const makeThumb = (b) => {
   const n = h('span', { className: 'th', textContent: b.title.slice(0, 1).toUpperCase() });
   n.style.setProperty('--h', [...b.title].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7));
   n.load = () => api.getCover(b.file.id).then((url) => { if (url) { n.style.backgroundImage = `url("${url}")`; n.textContent = ''; } });
   const now = api.coverNow(b.file.id);
   if (now) { n.style.backgroundImage = `url("${now}")`; n.textContent = ''; } else covers.observe(n);
+  return n;
+};
+const thumbs = new Map();
+const thumb = (b) => {
+  const kept = thumbs.get(b.file.id);
+  if (kept && kept.title === b.title && !kept.used) { kept.used = true; return kept.node; }
+  const n = makeThumb(b);
   thumbs.set(b.file.id, { node: n, title: b.title, used: true });
   return n;
 };
-const WIDTH = { title: 300, author: 140, tags: 180, status: 140, category: 140, progress: 130, pages: 110, time: 100, lastOpened: 130, added: 130, favorite: 80 };
+const WIDTH = { title: 300, author: 140, tags: 180, status: 140, category: 140, progress: 130, pages: 110, time: 100, lastOpened: 130, added: 130 };
 const widthOf = (c) => ui.widths[c.key] || WIDTH[c.key] || 130;
 const shownColumns = () => {
   const rank = (c) => { const i = ui.order.indexOf(c.key); return i < 0 ? 999 : i; };
@@ -989,7 +1002,7 @@ function board(list) {
     const shut = ui.closed.includes(status) && focus !== status;
     const body = shut ? [] : !books.length ? h('p', { textContent: 'Drop a book here' }) : !by ? pageOf(books, status) : lanes.map(([value, name]) => {
       const inside = grouped(books, by).find(([k]) => k === value)?.[2] || [];
-      return inside.length > 0 && h('div', { className: 'lane', laneValue: value }, groupHead(by, value, name, inside.map((b) => b.file.id)), folded(by, value) ? [] : pageOf(inside, `${status}|${value}`, by, value));
+      return inside.length > 0 && h('div', { className: 'lane', laneValue: value }, groupHead(by, value, name, inside.map((b) => b.file.id), status), folded(by, value, status) ? [] : pageOf(inside, `${status}|${value}`, by, value));
     });
     const flip = () => { ui.closed = shut ? ui.closed.filter((k) => k !== status) : [...ui.closed, status]; if (focus === status && !shut) lib.state.filter = { type: 'all' }; apply(); };
     const held = lib.state.files.filter((f) => stateOf(lib.book(f).status) === status).length;
@@ -1039,6 +1052,8 @@ $('#driveCopy').onclick = () => navigator.clipboard.writeText(folder()).then(() 
 
 window.bookViews = {
   dot,
+  foldBar,
+  thumb: makeThumb,
   manageLabels: () => openLabels(),
   settings() {
     const url = folder();

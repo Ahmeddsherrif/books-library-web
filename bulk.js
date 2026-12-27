@@ -195,8 +195,6 @@ function draw() {
     menu('edit', 'Edit', () => [
       ids.length === 1 && ['Rename…', () => ux.rename(ids[0])],
       ['Set author…', async () => { const v = await ux.ask('Author for the selected books'); if (v) change(() => ({ author: v })); }],
-      ['Add to favorites', () => change(() => ({ favorite: true }))],
-      ['Remove from favorites', () => change(() => ({ favorite: false }))],
       ...fields.map((f) => [`Set ${f.name}`, f.type === 'checkbox' ? [['Yes', () => setProp(f.name, true)], ['No', () => setProp(f.name, false)]]
         : f.type === 'select' ? [...(f.options || []).map((o) => [o, () => setProp(f.name, o)]), ['Clear', () => setProp(f.name, '')]]
           : async () => { const v = await ux.ask(`${f.name} for the selected books (empty cancels)`); if (v) setProp(f.name, v); }])]),

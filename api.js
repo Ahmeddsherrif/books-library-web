@@ -18,7 +18,7 @@
   const device = () => /iPhone|Android.*Mobile/i.test(navigator.userAgent) ? 'Phone'
     : /iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) ? 'Tablet' : 'Computer';
 
-  async function call(action, payload = {}, urgent = false) {
+  async function call(action, payload = {}, urgent = false, timeout = 0) {
     const c = await connection();
     if (!c.url) throw new Error('Not connected. Open Settings.');
     let text;
@@ -27,7 +27,7 @@
       // No Content-Type header: a "simple" request, so Apps Script needs no CORS preflight.
       const body = JSON.stringify({ action, pass: c.pass, tok: c.tok || '', dev: window.device?.name || device(), ...payload });
       // keepalive lets the last page position leave even while the app is closing (64 KB browser limit).
-      const res = await fetch(c.url, { method: 'POST', body, keepalive: urgent && body.length < 60000 });
+      const res = await fetch(c.url, { method: 'POST', body, keepalive: urgent && body.length < 60000, signal: timeout ? AbortSignal.timeout(timeout) : undefined });
       text = await res.text();
     } catch { window.log('WARN', 'sync', `${action}: network error`); throw new Error('Network error. Check your connection and the web app link.'); }
     let data;
@@ -57,7 +57,7 @@
   }
 
   // A record is synced field by field. Path "key" is a value; "key:item" one entry of a list or map; "key:*" the list order.
-  const LISTS = { tags: (x) => x, list: (x) => x, bookmarks: (x) => x.page, trail: (x) => x.page, sessions: (x) => `${x[0]}|${x[3]}`, labels: (x) => x.name, states: (x) => x.id, fields: (x) => x.key || x.id || x.name };
+  const LISTS = { highlights: (x) => x.id, tags: (x) => x, list: (x) => x, bookmarks: (x) => x.page, trail: (x) => x.page, sessions: (x) => `${x[0]}|${x[3]}`, labels: (x) => x.name, states: (x) => x.id, fields: (x) => x.key || x.id || x.name };
   const ORDERED = ['tags', 'list', 'labels', 'states', 'fields'], MAPS = ['props', 'days'];
   const DEFAULTS = { author: '', category: '', status: 'unread', favorite: false, page: 1, pos: 0, pages: 0, lastOpened: 0, named: false };
   function flatten(id, rec) {
@@ -209,16 +209,44 @@
   };
 
   const waiting = () => Object.keys(dirty()).length > 0;
-  // One round trip: send changed fields, receive only the fields changed since our cursor.
+  // ---------- the queue goes out in batches, edits before reading positions ----------
+  const BATCH = 200 * 1024; // characters per request: a weak connection still makes progress
+  const passive = (path) => /^(pos$|page$|days:|sessions:|trail:)/.test(path);
+  function nextBatch(pending) {
+    const rows = Object.entries(pending).flatMap(([id, fields]) => Object.entries(fields).map(([path, entry]) => [id, path, entry]))
+      .sort((a, b) => passive(a[1]) - passive(b[1]));
+    const out = {};
+    let size = 0, left = 0;
+    for (const [id, path, entry] of rows) {
+      const cost = JSON.stringify(entry).length + path.length;
+      if (size && size + cost > BATCH) { left++; continue; }
+      size += cost;
+      (out[id] ||= {})[path] = entry;
+    }
+    return { out, left, size };
+  }
+  // Highlight text shrinks well. Only used once Code.gs has said it can read it.
+  async function zip(text) {
+    const bytes = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return btoa(binary);
+  }
+  // One round trip: send changed fields, receive only the fields changed since our cursor. Resolves true if more are queued.
   async function send(urgent) {
-    if (!(await connection()).tok) return;
+    if (!(await connection()).tok) return false;
     if (!urgent && Object.keys(renames()).length) flushRenames(); // never holds up the sync
-    const sent = dirty();
+    const { out: sent, left, size } = nextBatch(dirty());
     const since = read('cursor', 0);
     const changed = Object.keys(sent).length > 0; // a plain look for news stays silent
     if (changed) emit('sync-state', 'saving');
     try {
-      const r = await call('delta', { since, now: Date.now(), changes: sent }, urgent);
+      // Leaving the app: no time to compress.
+      const packed = !urgent && size > 4096 && read('gz', 0) && window.CompressionStream ? await zip(JSON.stringify(sent)) : '';
+      const r = await call('delta', { since, now: Date.now(), ...(packed ? { z: packed } : { changes: sent }) }, urgent, 90000);
+      write('gz', r.gz ? 1 : 0);
+      // An older Code.gs ignores compressed changes: keep them queued and send them plain.
+      if (packed && !r.gz) throw new Error('Apps Script cannot read compressed changes; sending them again');
       const meta = localMeta(), pending = dirty();
       for (const [id, fields] of Object.entries(sent)) {
         for (const [path, entry] of Object.entries(fields)) if (same(pending[id]?.[path], entry)) delete pending[id][path];
@@ -235,19 +263,25 @@
       failures = retryAt = 0;
       if (r.changes?.length) emit('meta-synced', meta);
       if (changed) emit('sync-state', 'saved');
+      return left > 0;
     } catch (e) {
-      retryAt = Date.now() + Math.min(5 * 60000, 5000 * 2 ** failures++);
+      // Backs off to 5 minutes while Drive is unreachable; coming back online or to the app retries at once.
+      retryAt = Date.now() + Math.min(300000, 5000 * 2 ** failures++) * (0.8 + Math.random() * 0.4);
       emit('sync-state', 'offline');
       window.log('WARN', 'sync', `Sync failed: ${e.message}`);
+      return false;
     }
   }
+  // Only one tab of the app talks to Drive at a time, so two never fight over the queue.
+  const locked = (job) => (navigator.locks ? navigator.locks.request('bookslibrary-sync', job) : job());
+  let queued = null; // a run that has not started yet serves every caller until it does
   function pushMeta() {
     clearTimeout(timer);
     timer = null;
     since1 = 0;
     eager = false;
-    syncing = syncing.then(() => send()).catch(() => {});
-    return syncing;
+    if (!queued) queued = syncing = syncing.then(() => { queued = null; return locked(async () => { while (await send()); }); }).catch(() => {});
+    return queued;
   }
   // Leaving the app: send at once, without waiting behind an earlier request.
   const flush = () => {
@@ -259,14 +293,16 @@
     send(true).catch(() => {});
   };
   const pull = (maxAge = 0) => (!navigator.onLine || Date.now() < retryAt || (!waiting() && Date.now() - lastPull < maxAge) ? Promise.resolve() : pushMeta());
-  document.addEventListener('visibilitychange', () => (document.hidden ? flush() : pull(30000)));
+  const back = () => { failures = retryAt = 0; pull(30000); };
+  document.addEventListener('visibilitychange', () => (document.hidden ? flush() : back()));
   addEventListener('pagehide', flush);
-  addEventListener('focus', () => pull(30000));
+  addEventListener('focus', back);
   addEventListener('online', () => { failures = retryAt = 0; pull(); });
   for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, () => { lastActive = Date.now(); }, { capture: true, passive: true });
-  // Looks for changes from other devices: every 30 s.
+  // Queued edits retry on their own. News from other devices: every 30 s in use, every 2 minutes once idle, not after 10.
   setInterval(() => {
-    if (!document.hidden && !timer && (waiting() || Date.now() - lastActive < 10 * 60000)) pull(30000);
+    const idle = Date.now() - lastActive;
+    if (!timer && (waiting() || (!document.hidden && idle < 10 * 60000))) pull(idle < 2 * 60000 ? 30000 : 120000);
   }, 4000);
 
   async function clearData() {
@@ -286,11 +322,86 @@
   function pickFiles() {
     return new Promise((resolve) => {
       const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf', multiple: true });
-      input.onchange = () => resolve([...input.files]);
-      input.oncancel = () => resolve([]);
+      // In the page while the picker is open: a detached input can be discarded before it reports back.
+      const done = (files) => { input.remove(); resolve(files); };
+      input.hidden = true;
+      input.onchange = () => done([...input.files]);
+      input.oncancel = () => done([]);
+      document.body.append(input);
       input.click();
     });
   }
+
+  // What this device uploads is already here: it becomes the local copy and is never downloaded back.
+  // Matched by the checksum Drive reports, so renames and equal sizes cannot mix books up.
+  const mine = new Map(), uploadedIds = new Set(); // md5 → File
+  function md5() {
+    const h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+    const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+    const K = Array.from({ length: 64 }, (_, i) => (Math.abs(Math.sin(i + 1)) * 2 ** 32) | 0);
+    let total = 0, tail = new Uint8Array(0);
+    const blocks = (bytes) => {
+      const view = new DataView(bytes.buffer, bytes.byteOffset), end = bytes.length - (bytes.length % 64), M = new Int32Array(16);
+      for (let at = 0; at < end; at += 64) {
+        for (let j = 0; j < 16; j++) M[j] = view.getInt32(at + j * 4, true);
+        let [a, b, c, d] = h;
+        for (let i = 0; i < 64; i++) {
+          const r = i >> 4;
+          const f = r === 0 ? (b & c) | (~b & d) : r === 1 ? (d & b) | (~d & c) : r === 2 ? b ^ c ^ d : c ^ (b | ~d);
+          const g = r === 0 ? i : r === 1 ? (5 * i + 1) % 16 : r === 2 ? (3 * i + 5) % 16 : (7 * i) % 16;
+          const x = (a + f + K[i] + M[g]) | 0, s = S[r * 4 + (i % 4)];
+          a = d; d = c; c = b;
+          b = (b + ((x << s) | (x >>> (32 - s)))) | 0;
+        }
+        h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0;
+      }
+      return bytes.slice(end);
+    };
+    const add = (bytes) => {
+      total += bytes.length;
+      if (tail.length) { const joined = new Uint8Array(tail.length + bytes.length); joined.set(tail); joined.set(bytes, tail.length); bytes = joined; }
+      tail = blocks(bytes);
+    };
+    const end = () => {
+      const last = new Uint8Array(tail.length < 56 ? 64 : 128), view = new DataView(last.buffer);
+      last.set(tail);
+      last[tail.length] = 0x80;
+      view.setUint32(last.length - 8, (total * 8) >>> 0, true);
+      view.setUint32(last.length - 4, Math.floor(total / 2 ** 29), true);
+      blocks(last);
+      return h.map((v) => [0, 8, 16, 24].map((n) => ((v >>> n) & 255).toString(16).padStart(2, '0')).join('')).join('');
+    };
+    return { add, end };
+  }
+  const ownCopy = async (info) => (info.md5 && mine.has(info.md5) ? mine.get(info.md5).arrayBuffer().catch(() => null) : null);
+  // Saves fresh uploads into the local library before anyone sees them as missing.
+  async function keepUploads(list) {
+    const here = list.files.filter((f) => f.md5 && mine.has(f.md5));
+    if (!here.length) return;
+    const entry = (trashed) => (f) => ({ id: f.id, name: f.name, size: f.size, version: version(f), trashed });
+    await window.desktop?.mirror?.have([...list.files.map(entry(false)), ...(list.trash || []).map(entry(true))]).catch(() => {});
+    for (const f of here) {
+      const data = await ownCopy(f);
+      if (!data) continue;
+      try {
+        if (!await keepLocal(f.id, data)) await store('put', data, `${f.id}:${f.updated}`);
+        uploadedIds.add(f.id);
+      } catch { /* storage full: it downloads like any other book */ }
+    }
+    for (const f of here) mine.delete(f.md5);
+  }
+
+  async function md5Of(file) {
+    const hash = md5();
+    for (let start = 0; start < file.size; start += CHUNK) hash.add(new Uint8Array(await file.slice(start, start + CHUNK).arrayBuffer()));
+    return hash.end();
+  }
+  // "_OceanofPDF.com_The_Drum [x] - M. Scott Peck.pdf" and "The Drum.pdf" name the same book.
+  const titleKey = (name) => {
+    const plain = String(name).replace(/\.pdf$/i, '').replace(/^_?OceanofPDF\.com_/i, '').replace(/_+/g, ' ').replace(/\[[^\]]*\]|\(\d+\)|\bcopy\b/gi, ' ');
+    const cut = plain.lastIndexOf(' - ');
+    return (cut > 0 ? plain.slice(0, cut) : plain).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  };
 
   const downloads = new Map(), cancelled = new Set();
   const PART = 2 * 1024 * 1024; // download step: small enough to show progress
@@ -305,7 +416,7 @@
     const was = new Set(old.files.map((f) => f.id)), now = new Set(list.files.map((f) => f.id)), found = [];
     const add = (type, f) => found.push({ type, id: f.id, name: f.name, size: f.size });
     for (const f of list.files) {
-      if (!was.has(f.id)) add(known.has(f.id) ? 'Restored' : 'Added', f);
+      if (!was.has(f.id)) add(uploadedIds.has(f.id) ? 'Uploaded' : known.has(f.id) ? 'Restored' : 'Added', f);
       else if (known.get(f.id).name !== f.name) add('Renamed', f);
     }
     for (const f of old.files) if (!now.has(f.id)) add('Removed', f);
@@ -328,9 +439,9 @@
     } catch { emit('sync-state', 'offline'); /* logged by call() */ }
     checking = false;
   }
-  // Every minute while the app is in use, every 5 once it has been idle for 10. Opening or refocusing checks at once.
+  // Every 2 minutes while the app is in use, every 5 once idle. Opening or refocusing checks at once.
   setInterval(() => {
-    const gap = Date.now() - lastActive < 10 * 60000 ? 60000 : 300000;
+    const gap = Date.now() - lastActive < 2 * 60000 ? 120000 : 300000;
     if (!document.hidden && Date.now() >= retryAt && Date.now() - lastCheck >= gap - 500) checkDrive();
   }, 5000);
   addEventListener('focus', () => { if (Date.now() - lastCheck > 5000) checkDrive(); });
@@ -351,6 +462,11 @@
     if (hit) {
       if (await keepLocal(id, hit)) await store('delete', name); // moved into the folder
       return hit;
+    }
+    const own = await ownCopy(info);
+    if (own) {
+      if (!await keepLocal(id, own)) await store('put', own, name).catch(() => {});
+      return own;
     }
     const data = new Uint8Array(info.size);
     const report = (state, fraction, error) => emit('download', { id, name: info.name, size: info.size, state, fraction, error });
@@ -391,6 +507,7 @@
     if (!await keepLocal(id, data.buffer)) await store('put', data.buffer, name).catch(() => {}); // storage full: still open the book
     note([{ type: 'Downloaded', id, name: info.name, size: info.size }]);
     report('done', 1);
+    setTimeout(() => window.api.getCover(id).then((url) => showCover(id, url)).catch(() => {}), 500);
     return data.buffer;
   }
 
@@ -401,32 +518,105 @@
   // Covers for books never opened here: Drive's preview, two requests at a time.
   const thumbs = new Map(), tries = new Map(), lanes = [Promise.resolve(), Promise.resolve()];
   let lane = 0;
+  // Fill in one cover wherever it is showing, without redrawing the library.
+  function retryCover(id, wait) {
+    setTimeout(() => {
+      thumbs.delete(id);
+      driveCover(id).then((url) => showCover(id, url));
+    }, wait);
+  }
+  function showCover(id, url) {
+    if (!url) return;
+    covers.set(id, url);
+    document.querySelectorAll(`[data-id="${CSS.escape(id)}"] :is(.th, .cover)`).forEach((el) => { el.style.backgroundImage = `url("${url}")`; el.textContent = ''; });
+  }
+  // A book saved on this device gets its cover from its own first page: no preview from Drive needed, works offline.
+  let rendering = Promise.resolve();
+  const rendered = new Set();
+  async function savedPdf(id) {
+    const info = read('files', { files: [] }).files.find((f) => f.id === id);
+    if (!info) return null;
+    const file = window.desktop?.mirror && await window.desktop.mirror.read(id, version(info), info.size).catch(() => null);
+    return file ? new Uint8Array(file).slice().buffer : store('get', `${id}:${info.updated}`);
+  }
+  function localCover(id) {
+    const job = rendering.then(async () => {
+      if (covers.has(id)) return covers.get(id);
+      if (rendered.has(id)) return null;
+      const data = await savedPdf(id);
+      if (!data) return null; // not saved yet: try again once it is
+      rendered.add(id);
+      const pdfjs = await import('./pdfjs/legacy/build/pdf.mjs');
+      const base = new URL('./pdfjs/', import.meta.url).href;
+      pdfjs.GlobalWorkerOptions.workerSrc = base + 'legacy/build/pdf.worker.mjs';
+      const task = pdfjs.getDocument({ data: new Uint8Array(data), cMapUrl: base + 'cmaps/', cMapPacked: true, standardFontDataUrl: base + 'standard_fonts/', wasmUrl: base + 'wasm/' });
+      try {
+        const page = await (await task.promise).getPage(1);
+        const viewport = page.getViewport({ scale: 300 / page.getViewport({ scale: 1 }).width });
+        const canvas = Object.assign(document.createElement('canvas'), { width: viewport.width, height: viewport.height });
+        await page.render({ canvas, viewport }).promise;
+        const url = canvas.toDataURL('image/jpeg', 0.75);
+        canvas.width = canvas.height = 0; // Safari keeps canvas memory until it is shrunk
+        await store('put', url, `cover:${id}`).catch(() => {});
+        return url;
+      } finally { task.destroy(); }
+    }).catch(() => null);
+    rendering = job;
+    return job;
+  }
+  // Saves every cover ahead of time, so the shelf is complete offline.
+  let warming = false;
+  async function warmCovers() {
+    if (warming) return;
+    warming = true;
+    for (const f of read('files', { files: [] }).files) showCover(f.id, await window.api.getCover(f.id).catch(() => null));
+    warming = false;
+  }
+  addEventListener('drive-checked', () => setTimeout(warmCovers, 3000));
+  setTimeout(warmCovers, 4000);
   function driveCover(id) {
     if (thumbs.has(id)) return thumbs.get(id);
     if ((tries.get(id) || 0) >= 4 || !navigator.onLine) return Promise.resolve(null);
     const n = (lane = 1 - lane);
     const job = lanes[n].then(async () => {
-      if (!(await connection()).tok) return null;
+      const saved = await store('get', `cover:${id}`);
+      if (saved) return saved;
+      if (!(await connection()).tok) { retryCover(id, 5000); return null; } // not signed in yet
       const r = await call('thumb', { id });
       if (!r.b64) {   // Drive has not made the preview yet: ask again in a minute
         tries.set(id, (tries.get(id) || 0) + 1);
-        setTimeout(() => driveCover(id).then((url) => { // paint just this cover, without redrawing the library
-          if (url) document.querySelectorAll(`[data-id="${CSS.escape(id)}"] :is(.th, .cover)`).forEach((el) => { el.style.backgroundImage = `url("${url}")`; el.textContent = ''; });
-        }), 61000);
-        setTimeout(() => thumbs.delete(id), 60000);
+        retryCover(id, 60000);
         return null;
       }
       const url = `data:${r.type};base64,${r.b64}`;
       await store('put', url, `cover:${id}`).catch(() => {});
       return url;
-    }).catch(() => { tries.set(id, 4); return null; });
+    }).catch(() => { tries.set(id, (tries.get(id) || 0) + 1); retryCover(id, 15000); return null; });
     lanes[n] = job;
     thumbs.set(id, job);
     return job;
   }
 
   const covers = new Map(); // already loaded covers, so a redraw shows them at once
+  // Everything Drive has not confirmed yet, for the Transfers page.
+  function pending() {
+    const meta = localMeta(), names = renames();
+    const WORDS = { highlights: 'highlights', bookmarks: 'bookmarks', page: 'reading position', pos: 'reading position', days: 'reading time', sessions: 'reading time' };
+    const items = Object.entries(dirty()).map(([id, fields]) => ({ id, name: meta.books[id]?.title || (id.startsWith('_') ? 'Library' : read('files', { files: [] }).files.find((f) => f.id === id)?.name || 'Book'),
+      what: [...new Set(Object.keys(fields).map((p) => WORDS[p.split(':')[0]] || 'details'))] }));
+    for (const [id, name] of Object.entries(names)) items.push({ id, name, what: ['new name'] });
+    const settings = Object.keys(read('settingsDirty', {})).length;
+    if (settings) items.push({ id: '_settings', name: 'Settings', what: [`${settings} changed`] });
+    return { items, retryAt };
+  }
+  function syncNow() {
+    failures = retryAt = 0;
+    emit('sync-now');
+    return pushMeta();
+  }
   window.api = {
+    pending,
+    syncNow,
     coverNow: (id) => covers.get(id),
     pull,
     checkDrive,
@@ -439,8 +629,11 @@
     },
     offlineIds: async () => {
       const keys = new Set(await store('getAllKeys'));
-      const local = new Map(window.desktop?.mirror ? await window.desktop.mirror.have().catch(() => []) : []);
-      return new Set(read('files', { files: [] }).files.filter((f) => keys.has(`${f.id}:${f.updated}`) || local.get(f.id) === version(f)).map((f) => f.id));
+      const list = read('files', { files: [] });
+      const entry = (trashed) => (f) => ({ id: f.id, name: f.name, size: f.size, version: version(f), trashed });
+      const books = [...list.files.map(entry(false)), ...(list.trash || []).map(entry(true))];
+      const local = new Map(window.desktop?.mirror ? await window.desktop.mirror.have(books).catch(() => []) : []);
+      return new Set(list.files.filter((f) => keys.has(`${f.id}:${f.updated}`) || local.get(f.id) === version(f)).map((f) => f.id));
     },
     removeOffline: async (id) => {
       for (const key of await store('getAllKeys')) if (key.startsWith(id + ':') || key.startsWith(`part:${id}:`)) await store('delete', key);
@@ -494,7 +687,7 @@
         let list = fresh || await call('books', { known: old?.hash || '' });
         emit('drive-checked');
         if (list.same && old) list = old;
-        const renaming = renames(), meta = localMeta(), pending = dirty();
+        const renaming = renames();
         for (const f of [...list.files, ...(list.trash || [])]) {
           if (renaming[f.id]) f.name = renaming[f.id];
           const prev = [...(old?.files || []), ...(old?.trash || [])].find((x) => x.id === f.id);
@@ -502,8 +695,7 @@
           if (prev.md5 ? prev.md5 === f.md5 : prev.size === f.size) await rekey(f.id, prev.updated, f.updated).catch(() => {});
           if (prev.name === f.name) continue;
         }
-        write('meta', meta);
-        write('dirty', pending);
+        await keepUploads(list);
         write('files', list);
         if (old && list !== old) compare(old, list);
         await pushMeta();
@@ -533,6 +725,7 @@
       // Both writes happen before the first await: closing the app right now loses nothing.
       write('dirty', pending);
       write('meta', next);
+      emit('sync-queue');
       // Edits go out after a short pause. Scrolling only moves the position, so that waits far longer:
       // the device already has it, and closing or hiding the app sends it at once.
       clearTimeout(timer);
@@ -545,11 +738,21 @@
       const data = await fetchPdf(id);
       return shared ? data.slice(0) : data; // pdf.js takes ownership of the buffer it is given
     },
+    pickFiles,
     // Bulk upload: one failed file does not stop the rest.
     upload: async (onProgress = () => {}, dropped) => {
       const files = dropped || await pickFiles(); // first, while the tap still counts
       const bytes = files.reduce((n, f) => n + f.size, 0) || 1;
-      const failed = [];
+      const failed = [], duplicates = [];
+      // Checked against Drive as it is right now (another device may have added books), trash included.
+      let drive = null;
+      const inDrive = async () => {
+        if (drive) return drive;
+        const cached = read('files', null);
+        const list = await call('books', { known: cached?.hash || '' });
+        const now = list.same ? cached : list;
+        return (drive = [...now.files.map((f) => ({ ...f, trashed: false })), ...(now.trash || []).map((f) => ({ ...f, trashed: true }))]);
+      };
       let before = 0;
       // One event per file, for the Transfers page.
       const emit = (file, state, sent = 0, error = '') => dispatchEvent(new CustomEvent('upload-item', { detail: { file, state, sent, error } }));
@@ -563,23 +766,50 @@
         try {
           check(file);
           emit(file, 'active');
-          const { session } = await call('upbegin', { name: file.name });
-          for (let start = 0; start < file.size; start += CHUNK) {
-            check(file);
-            const b64 = await toBase64(file.slice(start, start + CHUNK));
-            await call('upchunk', { session, start, total: file.size, b64 });
-            report(Math.min(start + CHUNK, file.size));
-            emit(file, 'active', Math.min(start + CHUNK, file.size));
+          const sum = await md5Of(file);
+          const known = await inDrive();
+          let twin = known.find((f) => f.md5 === sum);
+          const refuse = (book, likely = false) => {
+            duplicates.push({ name: file.name, as: book.name, id: book.id, trashed: Boolean(book.trashed), likely });
+            emit(file, 'duplicate', 0, `${likely ? 'Looks like' : 'Same file as'} "${book.name}"${book.trashed ? ' (in Trash)' : ''}`);
+          };
+          if (!twin) {
+            const key = titleKey(file.name), alike = key && known.find((f) => titleKey(f.name) === key);
+            if (alike && !await window.sure(`Possible duplicate. Upload it anyway?\n"${file.name}" has the same title as "${alike.name}"${alike.trashed ? ' in Trash' : ''}, but the contents differ (another edition or scan).\n\nRecommended: Cancel, and keep the copy you already have.`)) twin = { ...alike, likely: true };
           }
-          emit(file, 'done', file.size);
+          if (twin) refuse(twin, twin.likely);
+          else {
+            const { session, duplicate } = await call('upbegin', { name: file.name, md5: sum });
+            if (duplicate) refuse(duplicate);
+            else {
+              let extra = null;
+              for (let start = 0; start < file.size; start += CHUNK) {
+                check(file);
+                // Noted before the last part: Drive can list the book as soon as that part lands.
+                if (start + CHUNK >= file.size) mine.set(sum, file);
+                const b64 = await toBase64(file.slice(start, start + CHUNK));
+                const sent = await call('upchunk', { session, start, total: file.size, b64 });
+                if (start + CHUNK >= file.size && !sent.done) throw new Error('Drive did not finish the upload. Retry it.');
+                extra = sent.duplicate || extra;
+                report(Math.min(start + CHUNK, file.size));
+                emit(file, 'active', Math.min(start + CHUNK, file.size));
+              }
+              if (extra) refuse(extra); // another device uploaded it meanwhile; the script removed this copy
+              else {
+                known.push({ md5: sum, name: file.name, trashed: false });
+                emit(file, 'done', file.size);
+              }
+            }
+          }
         } catch (e) {
           if (skip.has(file)) emit(file, 'cancelled');
           else { failed.push({ name: file.name, error: e.message }); emit(file, 'failed', 0, e.message); }
         }
         before += file.size;
       }
-      return { total: files.length, failed };
+      return { total: files.length, failed, duplicates };
     },
+    titleKey,
     rename: (names) => { // { bookId: new file name }
       write('renames', { ...renames(), ...names });
       const list = read('files', null);
@@ -600,7 +830,7 @@
       return result;
     },
     getCover: async (id) => {
-      const url = covers.get(id) || (await store('get', `cover:${id}`)) || (await driveCover(id));
+      const url = covers.get(id) || (await store('get', `cover:${id}`)) || (await driveCover(id)) || (await localCover(id));
       if (url) covers.set(id, url);
       return url;
     },
@@ -608,5 +838,8 @@
   };
 
   navigator.storage?.persist?.().catch(() => {});
-  if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then((reg) => {
+    // A Home Screen app stays alive for days: look for a new version each time it comes back.
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
 })();

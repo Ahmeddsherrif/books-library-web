@@ -73,26 +73,26 @@
 #opening small { color: var(--muted); }
 
 /* bookmarks: add button and cards */
-#readerBody #bookmarks { list-style: none; margin: 0; padding: 4px 0; }
-#bookmarks li { margin: 0 0 8px; }
-#bookmarks li[data-page] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px; border: 1px solid #20232b; border-radius: 14px; background: #15171c; transition: border-color .15s; }
-#bookmarks li[data-page]:hover { border-color: #333947; }
-#bookmarks li.here { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-#bookmarks button { border: 0; background: none; text-align: left; translate: none; }
-#bookmarks .bm-add { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); }
-#bookmarks .bm-add.saved { background: var(--soft); color: var(--accent); }
-#bookmarks .bm-add span:last-child, #bookmarks .bm-text { display: grid; min-width: 0; }
-#bookmarks .bm-add small { opacity: .75; font-size: 11.5px; }
-#bookmarks .bm-add.saved svg { fill: currentColor; }
-#bookmarks .bm-go { display: flex; align-items: center; gap: 10px; padding: 2px; min-width: 0; }
-#bookmarks .bm-num { flex: none; display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; background: var(--soft); color: var(--accent); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
-#bookmarks .bm-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
-#bookmarks .bm-text small { color: var(--muted); font-size: 11.5px; }
-#bookmarks .bm-del { width: 28px; height: 28px; padding: 0; text-align: center; border-radius: 8px; color: var(--muted); font-size: 17px; }
-#bookmarks .bm-del:hover { background: #ffffff12; color: var(--danger); }
-#bookmarks li input { grid-column: 1 / -1; width: 100%; margin: 6px 0 0; padding: 7px 10px; border: 1px solid transparent; border-radius: 9px; background: #0000004d; font-size: 12.5px; }
-#bookmarks li input:focus { border-color: var(--accent); outline: 0; }
-#bookmarks .bm-empty { padding: 14px 8px; text-align: center; color: var(--muted); font-size: 12.5px; }
+#readerBody :is(#bookmarks, #hlList) { list-style: none; margin: 0; padding: 4px 0; }
+:is(#bookmarks, #hlList) li { margin: 0 0 8px; }
+:is(#bookmarks, #hlList) li[data-page] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px; border: 1px solid #20232b; border-radius: 14px; background: #15171c; transition: border-color .15s; }
+:is(#bookmarks, #hlList) li[data-page]:hover { border-color: #333947; }
+:is(#bookmarks, #hlList) li.here { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+:is(#bookmarks, #hlList) button { border: 0; background: none; text-align: left; translate: none; }
+:is(#bookmarks, #hlList) .bm-add { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); }
+:is(#bookmarks, #hlList) .bm-add.saved { background: var(--soft); color: var(--accent); }
+:is(#bookmarks, #hlList) .bm-add span:last-child, :is(#bookmarks, #hlList) .bm-text { display: grid; min-width: 0; }
+:is(#bookmarks, #hlList) .bm-add small { opacity: .75; font-size: 11.5px; }
+:is(#bookmarks, #hlList) .bm-add.saved svg { fill: currentColor; }
+:is(#bookmarks, #hlList) .bm-go { display: flex; align-items: center; gap: 10px; padding: 2px; min-width: 0; }
+:is(#bookmarks, #hlList) .bm-num { flex: none; display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 10px; background: var(--soft); color: var(--accent); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+:is(#bookmarks, #hlList) .bm-text strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+:is(#bookmarks, #hlList) .bm-text small { color: var(--muted); font-size: 11.5px; }
+:is(#bookmarks, #hlList) .bm-del { width: 28px; height: 28px; padding: 0; text-align: center; border-radius: 8px; color: var(--muted); font-size: 17px; }
+:is(#bookmarks, #hlList) .bm-del:hover { background: #ffffff12; color: var(--danger); }
+:is(#bookmarks, #hlList) li input { grid-column: 1 / -1; width: 100%; margin: 6px 0 0; padding: 7px 10px; border: 1px solid transparent; border-radius: 9px; background: #0000004d; font-size: 12.5px; }
+:is(#bookmarks, #hlList) li input:focus { border-color: var(--accent); outline: 0; }
+:is(#bookmarks, #hlList) .bm-empty { padding: 14px 8px; text-align: center; color: var(--muted); font-size: 12.5px; }
 /* right-click menu */
 .ctx .ctx-quick button.on { background: var(--soft); color: var(--accent); }
 .ctx .ctx-quick button.on .mi { color: inherit; }
@@ -165,3 +165,35 @@
 #reader #pages .page.bookmarked::before { content: 'Bookmarked'; position: absolute; z-index: 4; top: 10px; right: 10px; padding: 6px 12px 6px 29px; border: .5px solid #e6a45759; border-radius: 99px; background: #1c1a17e0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23e9b06a'%3E%3Cpath d='M7 3h10a1 1 0 011 1v17l-6-4.2L6 21V4a1 1 0 011-1z'/%3E%3C/svg%3E") no-repeat 11px center / 13px; color: #e9b06a; font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; pointer-events: none; animation: mark-in .35s ease-out; }
 @keyframes mark-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #reader #pages .page.bookmarked::before, #reader #pages .page.bookmarked::after { animation: none; } }
+
+/* Saved highlights, and the colours in the right-click menu. */
+#pages .hl-layer { position: absolute; inset: 0; pointer-events: none; }
+#pages .hl-layer i { position: absolute; border-radius: 2px; }
+.hl-yellow { background: #ffd43b55; }
+.hl-green { background: #51cf6655; }
+.hl-blue { background: #4dabf755; }
+.hl-pink { background: #f783ac55; }
+.ctx-colors i[class^="sw-hl-"] { background: #ffd43b; }
+.ctx-colors i.sw-hl-green { background: #51cf66; }
+.ctx-colors i.sw-hl-blue { background: #4dabf7; }
+.ctx-colors i.sw-hl-pink { background: #f783ac; }
+
+/* A selected highlight and its small toolbar. */
+#pages .hl-layer i.noted { border-bottom: 2px dotted #fff9; }
+#pages .hl-layer i.on { box-shadow: 0 2px 0 var(--accent); }
+#pages .hl-layer i.flash { animation: hl-flash 1s ease-in-out 3; }
+@keyframes hl-flash { 50% { outline: 3px solid var(--accent); filter: brightness(2); } }
+.hl-pop { position: fixed; z-index: 60; display: grid; gap: 4px; width: max-content; max-width: calc(100vw - 16px); padding: 4px; border: 1px solid #ffffff1a; border-radius: 22px; background: #1c1e24eb; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 8px 28px #000a; -webkit-user-select: none; user-select: none; animation: hl-in .14s ease-out; }
+@keyframes hl-in { from { opacity: 0; transform: translateY(4px) scale(.96); } }
+.hl-pop > div { display: flex; align-items: center; }
+.hl-pop span { width: 1px; height: 18px; margin: 0 4px; background: #ffffff1f; }
+#reader .hl-pop button { display: grid; place-items: center; width: 32px; min-width: 32px; height: 32px; min-height: 32px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: #e8eaee; }
+#reader .hl-pop button:hover { background: #ffffff14; }
+#reader .hl-pop button.hl-dot::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--dot); }
+#reader .hl-pop button.hl-dot.on::before { box-shadow: 0 0 0 2px #1c1e24, 0 0 0 3.5px var(--dot); }
+.hl-dot.hl-yellow { --dot: #ffd43b; } .hl-dot.hl-green { --dot: #51cf66; } .hl-dot.hl-blue { --dot: #4dabf7; } .hl-dot.hl-pink { --dot: #f783ac; }
+.hl-pop svg { width: 17px; height: 17px; }
+#reader .hl-pop button.trash:hover { color: var(--danger); background: #ff7b721f; }
+#reader .hl-pop input { box-sizing: border-box; width: 0; min-width: 100%; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: #ffffff0f; -webkit-user-select: text; user-select: text; }
+#reader .hl-pop input[hidden] { display: none; }
+@media (pointer: coarse) { #reader .hl-pop button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; } #reader .hl-pop input { height: 40px; } .hl-pop svg { width: 19px; height: 19px; } }

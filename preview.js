@@ -165,7 +165,7 @@ pages.addEventListener('pointerup', (e) => {
   const from = start;
   start = null;
   if (!touchUI.matches || !from || Date.now() - from.at > 300 || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) return;
-  if (e.target.closest('a, button, input') || String(getSelection())) return;
+  if (e.target.closest('a, button, input') || String(getSelection()) || window.highlights?.at(e)) return;
   if (!menu.hidden) return closeMenu();
   const { clientX: x, clientY: y } = e;
   if (last && Date.now() - last.at < 300 && Math.hypot(x - last.x, y - last.y) < 30) {

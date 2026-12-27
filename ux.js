@@ -122,7 +122,6 @@ function bookMenu(id) {
     { quick: [
       !many && ['Open', 'open', () => lib.open(id)],
       !many && ['Edit details', 'edit', () => lib.edit(id)],
-      [b.favorite ? 'Unfavorite' : 'Favorite', 'star', () => change(ids, () => ({ favorite: !b.favorite }))],
       ['Offline copy', 'down', () => window.shelf.downloadMany(ids)],
       ['Trash', 'trash', () => window.files.trash(ids), true]] },
     'Organize',
@@ -213,6 +212,7 @@ document.addEventListener('contextmenu', (e) => {
   const text = String(getSelection()).trim();
   let items, n;
   if (hit('.ctx')) return e.preventDefault();
+  if (window.highlights?.selects(e)) return;
   if (hit('input:not([type=checkbox]):not([type=range]), textarea')) items = inputMenu(hit('input, textarea'));
   else if (!inLibrary()) {
     if ((n = hit('#thumbs [data-thumb]'))) items = pageMenu(Number(n.dataset.thumb), '');
@@ -224,7 +224,10 @@ document.addEventListener('contextmenu', (e) => {
         ['Copy title', () => copy(n.querySelector('.toc-row button:last-child').textContent)], '-',
         ['Expand all', () => $('#tocExpand').click()], ['Collapse all', () => $('#tocCollapse').click()]];
     } else if ((n = hit('#findResults li'))) items = [['Go to page', () => rdr.goTo(Number(n.dataset.page))], ['Copy result', () => copy(n.textContent)], ['Clear search', () => rdr.search('')]];
-    else items = pageMenu(Number(hit('.page')?.dataset.page) || rdr.page(), text);
+    else {
+      items = pageMenu(Number(hit('.page')?.dataset.page) || rdr.page(), text);
+      items.splice(1, 0, ...(window.highlightMenu?.(e, copy) || []));
+    }
   } else if ((n = hit('.logs-row'))) items = [['Copy line', () => n.querySelector('.logs-row-copy').click()], ['Expand or fold', () => n.querySelector('.logs-expand').click()], ['Select line', () => n.querySelector('.logs-check input').click()], '-', ['Copy visible log', () => $('#logs-copy').click()], ['Clear log', () => $('#logs-trash').click(), { danger: true }]];
   else if ((n = hit('[data-id].card, [data-id].hero, #views [data-id]'))) items = bookMenu(n.dataset.id);
   else if ((n = hit('#categories .navbtn'))) items = categoryMenu(n.dataset.value);
@@ -317,7 +320,7 @@ document.addEventListener('dragstart', (e) => {
 });
 const files = (e) => e.dataTransfer.types.includes('Files');
 // PDFs from your computer can also land straight in a board column.
-const targetOf = (e) => (!files(e) && e.target.closest?.('.drop-group')) || e.target.closest?.('.board .lane') || e.target.closest?.('.board section') || e.target.closest?.('#filters .navbtn[data-type="favorite"], #statuses .navbtn, #categories .navbtn, #tags .navbtn, #newCategory');
+const targetOf = (e) => (!files(e) && e.target.closest?.('.drop-group')) || e.target.closest?.('.board .lane') || e.target.closest?.('.board section') || e.target.closest?.('#statuses .navbtn, #categories .navbtn, #tags .navbtn, #newCategory');
 const accepts = (e, t) => {
   if (!inLibrary()) return false;
   if (files(e)) return true;
@@ -355,7 +358,6 @@ async function apply(t, ids, from) {
   if (t.closest?.('.board section')) return window.bookViews.dropOnBoard(ids, t, from);
   if (t.id === 'newCategory') return newCategory(ids);
   const { type, value } = t.dataset;
-  if (type === 'favorite') change(ids, () => ({ favorite: true }));
   if (type === 'status') change(ids, () => ({ status: value }));
   if (type === 'category') change(ids, () => ({ category: value }));
   if (type === 'tag') addTag(ids, value);

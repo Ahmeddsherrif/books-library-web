@@ -94,7 +94,6 @@ function setCategories(list) {
 
 function matches(b) {
   const { type, value } = state.filter;
-  if (type === 'favorite' && !b.favorite) return false;
   if (type === 'offline' && !state.offline.has(b.file.id)) return false;
   if (type === 'status' && stateOf(b.status) !== value && window.bookViews?.mode?.() !== 'board') return false;
   if (type === 'category' && b.category !== value) return false;
@@ -111,6 +110,7 @@ function filterButton(label, type, value, n, lead) {
   const button = el('button', { className: active ? 'navbtn on' : 'navbtn', draggable: type === 'category' && Boolean(value),
     onclick: () => { window.hideLogs(); state.filter = { type, value }; $('#library').classList.remove('nav-open'); render(); } });
   Object.assign(button.dataset, { type, value: value ?? '' });
+  button.title = label; // the rail shortens long names
   if (lead) button.append(lead);
   button.append(el('span', { className: 'label', textContent: label }));
   if (n === 0) button.classList.add('zero');
@@ -119,6 +119,7 @@ function filterButton(label, type, value, n, lead) {
 }
 
 function render() {
+  if (['favorite', 'offline'].includes(state.filter.type)) state.filter = { type: 'all' }; // tabs that no longer exist
   const all = state.files.map((f) => ({ file: f, ...book(f) }));
   const count = (fn) => all.filter(fn).length;
   const byStatus = states().map(({ id, name, color }) => ({ value: id, label: name, color, n: count((b) => stateOf(b.status) === id) }));
@@ -127,9 +128,7 @@ function render() {
   const pool = inTrash ? state.trash.map((f) => ({ file: f, ...book(f) })) : all;
 
   $('#filters').replaceChildren(
-    filterButton('All books', 'all', undefined, all.length, icon('books')),
-    filterButton('Favorites', 'favorite', undefined, count((b) => b.favorite), icon('star')),
-    filterButton('On this device', 'offline', undefined, count((b) => state.offline.has(b.file.id)), icon('download')));
+    filterButton('Books', 'all', undefined, all.length, icon('books')));
   $('#trashSlot').replaceChildren(el('button', { className: state.filter.type === 'trash' ? 'navbtn on' : 'navbtn', onclick: () => window.files?.openTrash() },
     icon('trash'), el('span', { className: 'label', textContent: 'Trash' }), el('span', { className: 'n', textContent: state.trash.length })));
   $('#statuses').replaceChildren(...byStatus.map((s) => {
@@ -168,7 +167,7 @@ function render() {
   }[$('#sort').value];
   const shown = (window.bookViews?.sorted ?? ((x) => x))(pool.filter(inTrash ? found : matches).filter(window.bookViews?.passes ?? Boolean).sort(order));
   const { type, value } = state.filter;
-  $('#viewTitle').textContent = type === 'trash' ? 'Trash' : type === 'all' ? 'All books' : type === 'favorite' ? 'Favorites'
+  $('#viewTitle').textContent = type === 'trash' ? 'Trash' : type === 'all' ? 'All books'
     : type === 'offline' ? 'On this device' : type === 'status' ? stateName(value)
     : type === 'tag' ? `#${value}` : value || 'Uncategorized';
   $('#viewSub').textContent = `${shown.length} ${shown.length === 1 ? 'book' : 'books'}`;
@@ -206,19 +205,25 @@ function hero(b) {
 
 function card(b) {
   const id = b.file.id;
-  const fav = el('button', { className: b.favorite ? 'fav on' : 'fav', title: 'Favorite', ariaPressed: String(b.favorite),
-    onclick: () => { update(id, { favorite: !b.favorite }); render(); } }, icon('star'));
   const editBtn = el('button', { className: 'edit', title: 'Edit details', onclick: () => edit(id) }, icon('pencil'));
   const saved = state.offline.has(id);
   const keep = el('button', { className: saved ? 'keep on' : 'keep', title: saved ? 'Available offline (click to remove the download)' : 'Make available offline',
     onclick: (e) => window.shelf.toggleOffline(id, e.currentTarget) }, icon(saved ? 'check' : 'download'));
-  const article = el('article', { className: 'card' }, cover(b, 'cover'), fav, keep, el('div', { className: 'info' },
-    el('div', { className: 'title', textContent: b.title, title: b.title }),
-    el('div', { className: 'muted', textContent: [b.author, b.category || 'Uncategorized'].filter(Boolean).join(' · ') }),
-    el('progress', { max: 100, value: percentOf(b) }),
-    el('div', { className: 'foot' },
-      el('span', { className: 'muted', textContent: b.pages ? `${percentOf(b)}% · p. ${b.page}/${b.pages}` : 'Not opened yet' }),
-      editBtn)));
+  // The author is shown on its own line, so it is left out of the title here.
+  const cut = b.title.lastIndexOf(' - ');
+  const names = (b.author || '').toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 2);
+  const title = cut > 0 && names.some((w) => b.title.slice(cut + 3).toLowerCase().includes(w)) ? b.title.slice(0, cut) : b.title;
+  const art = cover(b, 'cover');
+  if (art.textContent) art.replaceChildren(el('strong', { textContent: title }), el('small', { textContent: b.author || '' })); // no preview yet
+  const percent = percentOf(b), started = b.page > 1 && b.pages;
+  const article = el('article', { className: 'card' },
+    el('div', { className: 'art' }, art, el('div', { className: 'quick' }, keep, editBtn)),
+    el('div', { className: 'info' },
+      el('div', { className: 'title', textContent: title, title: b.title }),
+      el('div', { className: 'muted', textContent: b.author || b.category || 'Uncategorized' }),
+      el('div', { className: 'foot' },
+        ...(started ? [el('progress', { max: 100, value: percent })] : []),
+        el('span', { className: 'muted', textContent: started ? `${percent}%` : 'Not started', title: b.pages ? `Page ${b.page} of ${b.pages}` : '' }))));
   article.dataset.id = id;
   return article;
 }
@@ -521,15 +526,17 @@ function showProgress({ index, count, name, fraction }) {
   status(`Uploading ${index + 1} of ${count} (${Math.round(fraction * 100)}%)`);
 }
 async function addBooks(files) {
-  while (uploading) { // dropped files wait their turn; the file picker does not open twice
-    if (!files) return;
+  // Pick first, so a picker that never answers cannot block every later upload.
+  if (!files) files = await api.pickFiles();
+  if (!files.length) return;
+  while (uploading) { // files wait their turn
     await new Promise((r) => setTimeout(r, 500));
   }
   uploading = true;
   try {
-    const { total, failed } = await api.upload((p) => { $('#upload').disabled = true; showProgress(p); }, files);
+    const { total, failed, duplicates = [] } = await api.upload((p) => { $('#upload').disabled = true; showProgress(p); }, files);
     if (total) {
-      const added = total - failed.length;
+      const added = total - failed.length - duplicates.length;
       audit(`Upload finished: ${added} of ${total} uploaded`);
       failed.forEach((f) => window.log('ERROR', 'sync', `Upload failed: ${f.name}: ${f.error}`));
       $('#upTitle').textContent = `${added} of ${total} uploaded`;
@@ -539,6 +546,7 @@ async function addBooks(files) {
       $('#upClose').hidden = false;
       status('');
       if (added) await load();
+      if (duplicates.length) window.dupes?.report(duplicates);
     }
   } catch (e) { status(message(e)); }
   uploading = false;
@@ -571,6 +579,24 @@ $('#newCategory').onsubmit = (e) => {
   render();
 };
 
+// The rail: Status, Categories and Labels open as a panel beside it (wide screens).
+const wide = matchMedia('(min-width: 901px)');
+const panels = [...document.querySelectorAll('#library aside details.sec')];
+const fly = (panel) => panels.forEach((p) => p.classList.toggle('fly', p === panel));
+for (const panel of panels) {
+  const head = panel.querySelector('summary');
+  const show = () => { panel.open = true; fly(panel); };
+  head.addEventListener('click', (e) => {
+    if (!wide.matches || e.target.closest('button')) return;
+    e.preventDefault();
+    if (panel.classList.contains('fly')) fly(null); else show();
+  });
+  head.addEventListener('dragenter', () => { if (wide.matches) show(); }); // books can be dropped on a category or label
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#library aside details.sec .navbtn') || !e.target.closest('#library aside details.sec, #newCategory, dialog, menu, [popover]')) fly(null);
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fly(null); });
 window.lib = { updateMany, state, found: () => (state.filter.type === 'trash' ? state.trash : state.files).map((f) => ({ file: f, ...book(f) })).filter(matches), book, update, render, edit, open, back, addBooks, setCategories, status, session, current: () => openId };
 await import('./ux.js');
 await import('./shelf.js');
@@ -578,6 +604,8 @@ await import('./library.js');
 await import('./dropdown.js');
 await import('./bulk.js');
 await import('./pages.js');
+await import('./highlights.js');
+await import('./highlights-page.js');
 // Puts the book back exactly: page, place on it, zoom, and all monitors if it was spread.
 async function reopen(id) {
   const file = state.files.find((f) => f.id === id);
@@ -597,7 +625,7 @@ async function reopen(id) {
   if (openId === id && !moved) window.reader.sync(pos >= 1 && Math.abs(Math.floor(pos) - page) <= 12 ? pos : page, page);
 }
 const scrolled = () => { try { return JSON.parse(localStorage.getItem('bookslibrary.scroll')) || {}; } catch { return {}; } };
-const SCREENS = { logs: '#open-logs', history: '#historyBtn', sync: '#syncBtn', stats: '#statsBtn' };
+const SCREENS = { logs: '#open-logs', history: '#historyBtn', sync: '#syncBtn', stats: '#statsBtn', highlights: '#highlightsBtn' };
 // Another device moved on. Follow it when you have just arrived here or left this one alone, never under your hands.
 let arrived = Date.now(), touched = 0;
 for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, () => { touched = Date.now(); }, { capture: true, passive: true });

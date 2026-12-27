@@ -8,6 +8,7 @@ const IC={
   more:'<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>',
   wand:'<path d="m15 4 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z"/><path d="m4 20 11-11"/><path d="M18 14l.6 1.4L20 16l-1.4.6L18 18l-.6-1.4L16 16l1.4-.6Z"/>',
   tune:'<path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>',
+  journal:'<path d="M7 3h11v18H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6M9 16h4"/>',
   term:'<path d="m5 8 4 4-4 4"/><path d="M12 17h7"/>',
   fold:'<path d="m7 5 5 5 5-5"/><path d="m7 19 5-5 5 5"/>',
   unfold:'<path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/>',
@@ -125,5 +126,5 @@ function render() {
 }
 window.hideLogs = () => { S.view = 'books'; render(); };
 document.querySelectorAll('#logs [data-ic]').forEach((n) => n.prepend(icon(n.dataset.ic, +n.dataset.size || 16)));
-$('#open-logs').prepend(icon('term', 18));
+$('#open-logs').prepend(icon('journal', 20));
 window.log('INFO', 'system', 'App started');

@@ -48,3 +48,12 @@ body.dragging #library aside #newCategory.shut{display:flex}
 .netstate::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--muted)}
 .side-foot .gear i{display:none}
 @media(max-width:900px){#library aside{width:min(290px,86vw)}}
+
+/* Compact sidebar: views and tools only. Status, category and label filtering is in the list's Filter. */
+html #library#library aside .side-scroll > :is(.sec, #newCategory) { display: none; }
+html #library#library aside .side-scroll { flex: 0 1 auto; padding-bottom: 8px; }
+html #library#library aside .dock { margin: 0; padding: 8px 0 0; border: 0; border-top: 1px solid #191b20; }
+html #library#library aside .side-foot { margin-top: auto; padding-top: 8px; }
+html #library#library aside :is(.side-scroll nav, .dock #activity, .dock #manage) .navbtn { min-height: 32px; gap: 10px; padding: 4px 10px; border-radius: 8px; font-size: 13px; }
+@media (min-width: 901px) { html #library#library aside { width: 208px; padding: 10px 8px 8px; } }
+@media (pointer: coarse) { html #library#library aside :is(.side-scroll nav, .dock #activity, .dock #manage) .navbtn { min-height: 42px; } }

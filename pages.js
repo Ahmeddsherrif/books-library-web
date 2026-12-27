@@ -2,7 +2,7 @@
 const lib = window.lib, api = window.api;
 const $ = (s) => document.querySelector(s);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.flat(Infinity).filter((k) => k || k === 0)); return n; };
-const PAGES = { history: '#historyPage', sync: '#syncPanel' };
+const PAGES = { history: '#historyPage', sync: '#syncPanel', highlights: '#highlightsPage' };
 let current = '';
 
 const view = h('div', { id: 'historyPage', className: 'page', hidden: true });
@@ -19,12 +19,16 @@ function set(name) {
   for (const [key, selector] of Object.entries(PAGES)) { const n = $(selector); if (n) n.hidden = key !== name; }
   button.classList.toggle('on', name === 'history');
   $('#syncBtn')?.classList.toggle('on', name === 'sync');
+  $('#highlightsBtn')?.classList.toggle('on', name === 'highlights');
   title();
+  if (name === 'sync') dispatchEvent(new Event('transfers-open'));
 }
 // The top bar names the page, as on every other screen.
-const TITLES = { history: ['Reading history', 'Where you stopped, when, and on which device'], sync: ['Transfers', 'Uploads, downloads and changes in Drive'] };
+const TITLES = { history: ['Reading history', 'Where you stopped, when, and on which device'], sync: ['Transfers', ''], highlights: ['Highlights', ''] };
 function title() {
   if (!TITLES[current]) return;
+  if (current === 'highlights') { $('#viewTitle').textContent = 'Highlights'; return; } // its page writes the count
+  if (current === 'sync') { $('#viewTitle').textContent = 'Transfers'; return; } // its page writes the count
   [$('#viewTitle').textContent, $('#viewSub').textContent] = TITLES[current];
 }
 document.addEventListener('rendered', title);
@@ -39,6 +43,7 @@ function show(name) {
   $('#library').classList.remove('nav-open');
   $('#library main').scrollTop = 0;
   if (name === 'history') { draw(); api.pull(3000); }
+  if (name === 'highlights') dispatchEvent(new Event('highlights-open'));
 }
 button.onclick = () => show('history');
 // H and the clock buttons: from a book, save the place and open History; on History, close it.

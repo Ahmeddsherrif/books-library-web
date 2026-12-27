@@ -403,7 +403,11 @@ async function drawPage(div) {
     div.querySelectorAll('canvas').forEach((c) => { c.width = c.height = 0; });
     div.replaceChildren(canvas, text);
     if (monitors) bake(canvas);
-    await new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport }).render();
+    const content = await page.getTextContent();
+    const layer = new pdfjs.TextLayer({ textContentSource: content, container: text, viewport });
+    await layer.render();
+    if (stale()) return;
+    window.alignText?.(text, layer.textDivs, content.items, viewport);
     document.dispatchEvent(new Event('paint-hits'));
   } catch (e) {
     if (mine === session) console.error(e);
@@ -979,6 +983,8 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.reader = {
+  chapterOf: (page) => chapterOf(page),
+  closeDrawer: () => closeDrawer(),
   refreshMarks: () => { if (doc) renderBookmarks(); },
   goTo: (n) => goTo(Math.min(n, doc?.numPages || 1)),
   // Follow another device without echoing the move back as a new one.

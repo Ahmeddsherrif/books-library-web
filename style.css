@@ -144,10 +144,6 @@ kbd { font: 11px/1 ui-monospace, monospace; color: var(--muted); border: 1px sol
 .cover.thumb { width: 104px; flex: none; padding: 8px; font-size: 12px; border-radius: 12px; box-shadow: 0 10px 24px #0006; }
 .card { position: relative; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); transition: transform .18s, border-color .18s, box-shadow .18s; }
 .card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: var(--shadow), 0 14px 34px color-mix(in srgb, var(--accent) 18%, transparent); }
-.fav { position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; color: #fff; background: #0007; backdrop-filter: blur(8px); }
-.fav:hover { background: #000a; }
-.fav.on { color: #ffb648; }
-.fav.on path { fill: currentColor; }
 .info { padding: 11px 12px 8px; gap: 5px; }
 .info .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

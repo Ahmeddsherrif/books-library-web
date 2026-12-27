@@ -60,7 +60,7 @@ body:has(#selbar:not([hidden])) #toast{bottom:104px}
 
 /* ---------- reader: calmer, grouped layout ---------- */
 #readerBody aside { gap: 10px; padding: 14px 12px; }
-#readerBody aside .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; border-radius: 12px; }
+#readerBody aside .tabs { display: grid; grid-template-columns: repeat(5, auto); gap: 2px; padding: 3px; border-radius: 12px; }
 #tocPane { gap: 8px; }
 #tocFilter { border-radius: 10px; }
 .toc-actions { justify-content: flex-end; }

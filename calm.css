@@ -193,7 +193,7 @@ html #library#library aside .dock .navbtn .n { position: static; margin-left: au
 html #library#library aside .side-foot { padding-top: 6px; border-top: 1px solid #1a1d23; }
 
 /* Trash: same views as the library, without the editing controls. */
-#library[data-trash] :is(#upload, .acts, .fav, .addlabel, .clearbox),
+#library[data-trash] :is(#upload, .acts, .addlabel, .clearbox),
 #library[data-trash] main .card .manage { display: none !important; }
 #library[data-trash] .sheet td :is(select, button, a, input:not(.pick):not([type=checkbox])), #library[data-trash] .sheet td:not(:first-child) * { pointer-events: none; }
 .trash-target { outline: 1px dashed var(--accent); background: var(--soft) !important; }
@@ -239,45 +239,12 @@ dialog.ask .yes.danger { background: var(--danger); border-color: var(--danger);
 @media (max-width: 640px) { #settings .body { padding: 16px; } #settings .drivehero { grid-template-columns: auto minmax(0, 1fr); } #settings #driveOpen { grid-column: 1 / -1; } }
 
 /* Downloads: one tidy action column, clear rows */
-#syncPanel { max-width: none; width: 100%; margin: 0; box-sizing: border-box; }
-#syncPanel .dl-head { justify-content: flex-end; margin-bottom: 12px; }
-#syncPanel .dl-head > div:first-child { display: none; }
-#syncPanel .dl-summary { padding: 22px; border-color: color-mix(in srgb, var(--accent) 22%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, #0f1013), #0f1013 60%); }
-#syncPanel .dl-title h3 { font-size: 14px; }
-#syncPanel .dl-actions { align-items: center; justify-content: flex-end; }
-#syncPanel .dl-actions button { height: 32px; min-width: 80px; padding: 0 14px; border: 1px solid #ffffff12; background: #ffffff08; box-shadow: none; translate: none; }
-#syncPanel .dl-actions button:hover { background: #ffffff12; }
-#syncPanel .dl-actions button.primary { border-color: var(--accent); background: var(--accent); }
-#syncPanel .dl-actions button.quiet { border-color: transparent; background: none; color: var(--muted); }
-#syncPanel .dl-actions button.quiet:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
-#syncPanel ul.pcard { padding: 6px; }
-#syncPanel li { padding: 12px; border: 0; border-radius: 11px; }
-#syncPanel li + li { margin-top: 2px; }
-#syncPanel li:hover, #syncPanel li.active { background: #ffffff06; }
-#syncPanel li strong { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#syncPanel li small { font-size: 12px; color: var(--muted); }
-#syncPanel .dl-line .dl-bar { height: 5px; }
-@media (max-width: 640px) { #syncPanel .dl-actions { margin-left: auto; } }
 
 /* Transfers: uploads and downloads share one row */
 #uploadPanel { display: none !important; }
-#syncPanel .dl-dir { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-weight: 700; background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
-#syncPanel .dl-dir.up { background: #6ea8fe22; color: #8dbbff; }
-#syncPanel .dl-drop { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; border-style: dashed; border-color: #ffffff1f; }
 
 /* Speed cards */
-#syncPanel .sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
-#syncPanel .sp-card { --tone: var(--accent); display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 0; overflow: hidden; border-color: color-mix(in srgb, var(--tone) 24%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 11%, #0f1013), #0f1013 65%); }
-#syncPanel .sp-card.up { --tone: #6ea8fe; }
-#syncPanel .sp-top { display: flex; align-items: center; gap: 10px; }
-#syncPanel .sp-card small { font-size: 12px; color: var(--muted); }
-#syncPanel .sp-card > strong { font-size: 32px; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-#syncPanel .sp-graph { height: 52px; margin: 4px -18px 0; }
-#syncPanel .sp-graph svg { display: block; width: 100%; height: 100%; }
-#syncPanel .sp-graph .line { fill: none; stroke: var(--tone); stroke-width: 2; vector-effect: non-scaling-stroke; }
-#syncPanel .sp-graph .area { fill: var(--tone); opacity: .14; }
-@media (max-width: 640px) { #syncPanel .sp-grid { grid-template-columns: minmax(0, 1fr); } }
-#library[data-page="sync"] main > #syncPanel { align-self: stretch; max-width: none !important; margin-inline: 0 !important; padding-inline: 24px; }
+#library[data-page="sync"] main > #syncPanel { align-self: stretch; max-width: none !important; margin-inline: 0 !important; }
 
 /* One drop zone for the whole app */
 #dropZone { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 24px; box-sizing: border-box; border: 0; background: #000c; color: var(--text); backdrop-filter: blur(6px); pointer-events: none; }
@@ -330,7 +297,6 @@ dialog.ask .yes.danger { background: var(--danger); border-color: var(--danger);
   #library .st-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #library .st-kpi { min-width: 0; border-radius: 14px; }
   /* Transfers: both speeds in one row. */
-  #library .sp-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   /* Activity log: edge to edge, levels in one swipeable row, message under its time. */
   .logs-card-shell { border: 0; border-radius: 0; }
   .logs-levels { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; }

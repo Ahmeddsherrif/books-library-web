@@ -12,7 +12,7 @@
   const read = (key, d) => { try { return JSON.parse(localStorage.getItem(P + key)) ?? d; } catch { return d; } };
   const write = (key, v) => set.call(localStorage, P + key, JSON.stringify(v));
   const parse = (text) => { try { return JSON.parse(text) || {}; } catch { return {}; } };
-  let applying = false, timer = 0, busy = false, again = false, unsupported = false, last = 0, active = Date.now();
+  let applying = false, timer = 0, busy = false, again = false, unsupported = false, last = 0;
 
   function changed(name, value) {
     if (applying) return;
@@ -87,12 +87,17 @@
     const changes = read('settingsDirty', {});
     if (navigator.onLine && read('settingsJoined', false) && Object.keys(changes).length) window.api?.settings?.({ since: read('settingsRev', 0), now: Date.now(), changes }, true)?.catch(() => {});
   });
-  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, () => { active = Date.now(); }, { capture: true, passive: true });
   addEventListener('load', sync);
   addEventListener('online', sync);
-  addEventListener('focus', sync);
+  addEventListener('sync-now', sync);
+  // Focus and visibility fire together; one look is enough unless something is waiting to go.
+  const peek = () => { if (Object.keys(read('settingsDirty', {})).length || Date.now() - last > 10000) sync(); };
+  addEventListener('focus', peek);
   addEventListener('drive-checked', () => { if (!read('settingsJoined', false)) sync(); });
-  document.addEventListener('visibilitychange', sync); // send when leaving, fetch when returning
-  // While the app is on screen: every 30 s in use, every minute when idle.
-  setInterval(() => { if (!document.hidden && Date.now() - last >= (Date.now() - active < 5 * 60000 ? 29000 : 59000)) sync(); }, 5000);
+  document.addEventListener('visibilitychange', peek); // send when leaving, fetch when returning
+  // Changed settings leave within 30 s. News is fetched every 5 minutes, and on opening or returning to the app.
+  setInterval(() => {
+    const unsent = Object.keys(read('settingsDirty', {})).length > 0;
+    if ((unsent || !document.hidden) && Date.now() - last >= (unsent ? 29000 : 299000)) sync();
+  }, 5000);
 })();

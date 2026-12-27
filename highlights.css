@@ -1,0 +1,123 @@
+/* Highlights page: fold bars, books, quote cards, review. */
+#hlSearch { display: none !important; }
+#library#library[data-page="highlights"] main > header > #hlSearch { display: flex !important; }
+#library[data-page="highlights"] main > header .ptitle h2 { flex: none; }
+#library[data-page="highlights"] main > #highlightsPage { align-self: stretch; box-sizing: border-box; flex: 1; width: auto; max-width: none; min-width: 0; min-height: 0; margin: 0; padding: 14px 28px calc(28px + env(safe-area-inset-bottom)); overflow: auto; }
+#library[data-page="highlights"] main > #highlightsPage { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.hl-dot.hl-yellow, .hl-card.hl-yellow, .hl-slide.hl-yellow { --dot: #ffd43b; }
+.hl-dot.hl-green, .hl-card.hl-green, .hl-slide.hl-green { --dot: #51cf66; }
+.hl-dot.hl-blue, .hl-card.hl-blue, .hl-slide.hl-blue { --dot: #4dabf7; }
+.hl-dot.hl-pink, .hl-card.hl-pink, .hl-slide.hl-pink { --dot: #f783ac; }
+#highlightsPage .hl-layout { display: grid; flex: 1; grid-template-columns: clamp(230px, 24vw, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+#highlightsPage :is(.hl-rail, .hl-main) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#highlightsPage .hl-rail { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; margin: 0; padding: 14px 12px 28px; border-right: 1px solid #16181d; }
+#highlightsPage .hl-rail > * { flex: none; }
+#highlightsPage .hl-rail .ghead { padding-block: 0; }
+#highlightsPage .hl-tree { display: flex; flex-direction: column; gap: 4px; margin-left: 15px; padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+#highlightsPage .hl-groupby { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin: 10px 0 2px; padding: 0 4px 0 10px; color: var(--muted); font-size: 12px; }
+#highlightsPage .hl-groupby select { width: auto; height: 30px; min-height: 30px; margin: 0; border: 0; background-color: transparent; font-size: 12px; }
+#highlightsPage .hl-entry { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 7px 10px; border: 0; border-radius: 14px; background: none; box-shadow: none; text-align: left; }
+#highlightsPage .hl-entry:hover { background: #ffffff0a; }
+#highlightsPage .hl-entry.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+#highlightsPage .th.all { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+#highlightsPage .hl-name { display: grid; flex: 1; gap: 2px; min-width: 0; }
+#highlightsPage .hl-name strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px; line-height: 1.35; }
+#highlightsPage .hl-name small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+#highlightsPage .hl-num { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+#highlightsPage .hl-main { padding: 0 28px calc(32px + env(safe-area-inset-bottom)); }
+#highlightsPage .hl-head { position: sticky; top: 0; z-index: 5; display: grid; justify-content: stretch; gap: 14px; margin: 0 0 16px; padding: 18px 0 12px; border: 0; background: var(--bg, #000); }
+#highlightsPage .hl-back { display: none; }
+#highlightsPage .hl-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
+#highlightsPage .hl-title > div { min-width: 0; }
+#highlightsPage .hl-title h3 { margin: 0; color: var(--text); text-transform: none; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; }
+#highlightsPage .hl-title p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+#highlightsPage .hl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#highlightsPage .spacer { flex: 1; }
+#highlightsPage .hl-tools :is(select, button:not(.hl-dot, .all)) { width: auto; height: 36px; min-height: 36px; max-width: 200px; margin: 0; padding: 0 14px; border: 0; border-radius: 99px; background-color: #121419; box-shadow: none; font-size: 13px; }
+#highlightsPage .hl-tools select.hl-add { max-width: 112px; white-space: nowrap; }
+#highlightsPage .hl-tools select.hl-kebab { max-width: 68px; }
+#highlightsPage .hl-tools button.primary { background-color: var(--accent); color: #05231d; font-weight: 700; }
+#highlightsPage .hl-tools .danger { color: var(--danger); }
+#highlightsPage .hl-chips { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 99px; background: #121419; }
+#highlightsPage .hl-chips button { display: grid; place-items: center; width: 32px; min-width: 32px; height: 30px; min-height: 30px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; box-shadow: none; font-size: 12px; }
+#highlightsPage .hl-chips button.hl-dot::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: var(--dot); }
+#highlightsPage .hl-chips button.on { background: #ffffff1f; }
+
+#highlightsPage .hl-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+#highlightsPage .hl-card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; margin: 0; padding: 20px 20px 10px 24px; border: 0; border-radius: 18px; background: #0f1115; }
+#highlightsPage .hl-card::before { content: ''; position: absolute; left: 0; top: 20px; bottom: 20px; width: 3px; border-radius: 0 3px 3px 0; background: var(--dot, var(--accent)); }
+#highlightsPage .hl-card.selected { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.hl-card blockquote, .hl-slide blockquote { margin: 0; font-family: ui-serif, 'New York', Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+#highlightsPage .hl-card blockquote { font-size: 17.5px; line-height: 1.65; }
+#highlightsPage .hl-card blockquote.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; line-clamp: 7; overflow: hidden; }
+#highlightsPage .hl-more { align-self: flex-start; min-height: 0; margin: 4px 0 0; padding: 4px 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: 13px; }
+.hl-note { margin: 12px 0 0; color: var(--accent); font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+#highlightsPage .hl-card footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 12px 0 0; padding: 0; border: 0; background: none; }
+#highlightsPage .hl-card footer small { display: grid; min-width: 0; color: var(--muted); font-size: 12px; }
+#highlightsPage .hl-from { overflow: hidden; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font-size: 12px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+#highlightsPage .hl-btns { display: flex; flex: none; }
+#highlightsPage .hl-act { display: grid; place-items: center; width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; box-shadow: none; color: var(--muted); }
+#highlightsPage .hl-act:hover { background: #ffffff12; color: var(--text); }
+#highlightsPage .hl-act.danger:hover { color: var(--danger); }
+@media (hover: hover) { #highlightsPage .hl-card:not(:hover, :focus-within) .hl-btns { opacity: 0; } }
+#highlightsPage mark { border-radius: 3px; background: #f2a65a99; color: inherit; }
+#highlightsPage .hl-empty { padding: 40px 12px; text-align: center; }
+#highlightsPage .hl-form { display: grid; gap: 8px; padding-bottom: 8px; }
+#highlightsPage .hl-form :is(textarea, input) { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; }
+#highlightsPage .hl-form textarea { min-height: 140px; resize: vertical; }
+#highlightsPage .hl-form > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#highlightsPage .hl-form label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+#highlightsPage .hl-form input[type="number"] { width: 90px; }
+#highlightsPage .hl-dots button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; margin-right: 4px; padding: 0; border: 7px solid #0f1013; border-radius: 50%; background: var(--dot); }
+#highlightsPage .hl-dots button.on { border-width: 3px; border-color: var(--text); }
+
+dialog.hl-review { box-sizing: border-box; width: min(720px, calc(100vw - 24px)); height: min(640px, calc(100dvh - 48px)); padding: 0; border: 1px solid #262a33; border-radius: 24px; background: #0c0d10; color: var(--text); }
+dialog.hl-review[open] { display: flex; flex-direction: column; }
+dialog.hl-review::backdrop { background: #000c; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.hl-review > :is(header, footer) { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 12px 16px; border: 0; background: none; }
+.hl-review button { min-height: 44px; margin: 0; padding: 0 18px; border: 1px solid #262a33; border-radius: 14px; background: #15171c; }
+.hl-slide { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; padding: 8px 32px; }
+.hl-slide > :first-child { margin-top: auto; }
+.hl-slide > :last-child { margin-bottom: auto; }
+.hl-slide blockquote { padding-left: 18px; border-left: 4px solid var(--dot); font-size: 26px; line-height: 1.5; }
+.hl-slide blockquote.long { font-size: 19px; line-height: 1.7; }
+.hl-slide > * { flex: none; }
+.hl-slide cite { margin-top: 18px; color: var(--muted); font-size: 13px; font-style: normal; }
+
+/* Touch: the colours dock at the bottom, in thumb reach and clear of the system's selection menu. */
+@media (pointer: coarse) {
+  #reader#reader .hl-pop.selecting-text { left: 50% !important; top: auto !important; bottom: calc(14px + env(safe-area-inset-bottom)); translate: -50% 0 !important; padding: 8px; border-radius: 99px; }
+  #reader#reader .hl-pop.selecting-text button { width: 50px; min-width: 50px; height: 50px; min-height: 50px; }
+  #reader#reader .hl-pop.selecting-text button.hl-dot::before { width: 28px; height: 28px; }
+  #highlightsPage .hl-act { width: 42px; min-width: 42px; height: 42px; min-height: 42px; }
+}
+/* Phones: the list of books first, then one book's quotes. */
+@media (max-width: 700px) {
+  #highlightsPage .hl-layout { grid-template-columns: minmax(0, 1fr); }
+  #highlightsPage .hl-rail { border: 0; }
+  #highlightsPage .hl-layout:not(.detail) .hl-main, #highlightsPage .hl-layout.detail .hl-rail { display: none; }
+  #highlightsPage .hl-main { padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+  #highlightsPage .hl-head { position: static; gap: 10px; padding-top: 10px; }
+  #highlightsPage .hl-back { display: block; justify-self: start; min-height: 40px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: 15px; }
+  #highlightsPage .hl-title .th { display: none; }
+  #highlightsPage .hl-tools > .spacer { display: none; }
+  #highlightsPage .hl-chips { flex: 1 0 100%; justify-content: space-around; }
+  .hl-slide { padding: 8px 18px; }
+  .hl-slide blockquote { font-size: 21px; }
+  .hl-slide blockquote.long { font-size: 17px; }
+}
+/* The reader's highlight tint shares these class names; keep it off the slide and dots. */
+.hl-review .hl-slide { background: none; }
+
+/* The reader's highlight list shares the bookmark list's look; each item carries its colour. */
+#readerBody aside .tabs button { padding-inline: 4px; font-size: 12px; }
+#reader#reader #hlList li.hl-yellow { --dot: #ffd43b; } #reader#reader #hlList li.hl-green { --dot: #51cf66; } #reader#reader #hlList li.hl-blue { --dot: #4dabf7; } #reader#reader #hlList li.hl-pink { --dot: #f783ac; }
+#reader#reader #hlList li[data-page] { border-left: 3px solid var(--dot); background: #15171c; }
+#reader#reader #hlList li.here { background: color-mix(in srgb, var(--dot) 16%, #15171c); }
+#reader#reader #hlList .bm-go { min-height: 0; height: auto; }
+#reader#reader #hlList q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; quotes: none; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+#reader #hlStep { position: fixed; z-index: 45; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid #ffffff1f; border-radius: 99px; background: #1c1e24f2; color: #e8eaee; font-size: 13px; white-space: nowrap; box-shadow: 0 8px 28px #000a; }
+#reader #hlStep[hidden] { display: none; }
+#reader #hlStep button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; font-size: 20px; }
+#reader #hlStep span { min-width: 120px; text-align: center; }
