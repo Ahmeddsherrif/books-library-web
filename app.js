@@ -1,3 +1,4 @@
+import './marks.js';
 import { openReader, closeReader, preload, isLoaded } from './reader.js';
 import { states, hasState, stateOf, stateName, categoryColor } from './states.js';
 
@@ -18,6 +19,7 @@ function el(tag, props = {}, ...children) {
 const svg = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONS = {
   books: 'M4 4v16M9 4v16M14 5l5 14',
+  docs: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7',
   star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z',
   open: 'M12 7C10 5 7 5 3 5.5v13c4-.5 7-.5 9 1.5 2-2 5-2 9-1.5v-13C17 5 14 5 12 7zm0 0v13',
   clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zm0 4v5l3 2',
@@ -58,7 +60,7 @@ function record(file) {
 }
 // Tidies titles taken from file names; a title you typed is left alone.
 const tidy = (b, file) => (!b.named && b.title === file.name.replace(/\.pdf$/i, '') ? { ...b, title: b.title.replace(/^_?OceanofPDF\.com_/i, '').replace(/_+/g, ' ').trim() } : b);
-function book(file) { return tidy(record(file), file); }
+function book(file) { return { ...tidy(record(file), file), highlights: window.marks.of(file.id) }; }
 function save() {
   api.saveMeta(state.meta).catch((e) => status(message(e)));
 }
@@ -92,6 +94,26 @@ function setCategories(list) {
   save();
 }
 
+// Books and documents are one library: the same records and screens, told apart by one synced field. Trash is shared.
+let section = localStorage.getItem('bookslibrary.section') === 'docs' ? 'docs' : 'books';
+const inSection = (b) => (b.kind === 'doc') === (section === 'docs');
+const noun = () => (section === 'docs' ? 'document' : 'book');
+function sectionButton(name, label, n) {
+  const button = filterButton(label, 'all', undefined, n, icon(name));
+  button.classList.toggle('on', section === name && state.filter.type === 'all');
+  if (section === name) button.dataset.current = ''; // the phone's Home and Books tabs stay in this section
+  button.onclick = () => {
+    section = name;
+    localStorage.setItem('bookslibrary.section', name);
+    window.ux?.clear();
+    window.hideLogs();
+    state.filter = { type: 'all' };
+    $('#library').classList.remove('nav-open');
+    render();
+  };
+  return button;
+}
+
 function matches(b) {
   const { type, value } = state.filter;
   if (type === 'offline' && !state.offline.has(b.file.id)) return false;
@@ -120,7 +142,7 @@ function filterButton(label, type, value, n, lead) {
 
 function render() {
   if (['favorite', 'offline'].includes(state.filter.type)) state.filter = { type: 'all' }; // tabs that no longer exist
-  const all = state.files.map((f) => ({ file: f, ...book(f) }));
+  const every = state.files.map((f) => ({ file: f, ...book(f) })), all = every.filter(inSection);
   const count = (fn) => all.filter(fn).length;
   const byStatus = states().map(({ id, name, color }) => ({ value: id, label: name, color, n: count((b) => stateOf(b.status) === id) }));
   const inTrash = state.filter.type === 'trash';
@@ -128,7 +150,8 @@ function render() {
   const pool = inTrash ? state.trash.map((f) => ({ file: f, ...book(f) })) : all;
 
   $('#filters').replaceChildren(
-    filterButton('Books', 'all', undefined, all.length, icon('books')));
+    sectionButton('books', 'Books', every.filter((b) => b.kind !== 'doc').length),
+    sectionButton('docs', 'Documents', every.filter((b) => b.kind === 'doc').length));
   $('#trashSlot').replaceChildren(el('button', { className: state.filter.type === 'trash' ? 'navbtn on' : 'navbtn', onclick: () => window.files?.openTrash() },
     icon('trash'), el('span', { className: 'label', textContent: 'Trash' }), el('span', { className: 'n', textContent: state.trash.length })));
   $('#statuses').replaceChildren(...byStatus.map((s) => {
@@ -167,16 +190,17 @@ function render() {
   }[$('#sort').value];
   const shown = (window.bookViews?.sorted ?? ((x) => x))(pool.filter(inTrash ? found : matches).filter(window.bookViews?.passes ?? Boolean).sort(order));
   const { type, value } = state.filter;
-  $('#viewTitle').textContent = type === 'trash' ? 'Trash' : type === 'all' ? 'All books'
+  $('#viewTitle').textContent = type === 'trash' ? 'Trash' : type === 'all' ? `All ${noun()}s`
     : type === 'offline' ? 'On this device' : type === 'status' ? stateName(value)
     : type === 'tag' ? `#${value}` : value || 'Uncategorized';
-  $('#viewSub').textContent = `${shown.length} ${shown.length === 1 ? 'book' : 'books'}`;
+  $('#viewSub').textContent = `${shown.length} ${inTrash ? 'item' : noun()}${shown.length === 1 ? '' : 's'}`;
   if (inTrash) $('#viewSub').textContent += ` · deleted forever after ${window.files?.days() ?? 30} days`;
   $('#grid').replaceChildren(...shown.map(card));
   const last = all.filter((b) => b.status === 'reading' && b.lastOpened).sort(order_recent)[0];
   if (last && type === 'all' && !$('#search').value.trim()) $('#grid').prepend(hero(last));
-  if (all.length && !shown.length) $('#grid').append(el('p', { textContent: 'No books match. Clear the search or pick another filter.' }));
-  if (!all.length) $('#grid').append(el('p', { textContent: 'No PDFs yet. Use "Add PDFs" or drop files into the "Materials" folder inside "[App Script] Books Library - DO NOT RENAME" in Drive.' }));
+  if (all.length && !shown.length) $('#grid').append(el('p', { textContent: `No ${noun()}s match. Clear the search or pick another filter.` }));
+  if (!all.length && section === 'docs') $('#grid').append(el('p', { textContent: 'No documents yet. Use "Add PDFs" here, or right-click books and choose "Move to Documents".' }));
+  else if (!all.length) $('#grid').append(el('p', { textContent: 'No PDFs yet. Use "Add PDFs" or drop files into the "Books" folder inside "[App Script] Books Library - DO NOT RENAME" in Drive.' }));
   window.bookViews?.render(shown, all);
   document.dispatchEvent(new Event('rendered'));
 }
@@ -533,6 +557,7 @@ async function addBooks(files) {
     await new Promise((r) => setTimeout(r, 500));
   }
   uploading = true;
+  const asDocs = section === 'docs', before = new Set(state.files.map((f) => f.id)); // what is added under Documents is a document
   try {
     const { total, failed, duplicates = [] } = await api.upload((p) => { $('#upload').disabled = true; showProgress(p); }, files);
     if (total) {
@@ -546,6 +571,7 @@ async function addBooks(files) {
       $('#upClose').hidden = false;
       status('');
       if (added) await load();
+      if (added && asDocs) { updateMany(state.files.filter((f) => !before.has(f.id)).map((f) => [f.id, { kind: 'doc' }])); render(); }
       if (duplicates.length) window.dupes?.report(duplicates);
     }
   } catch (e) { status(message(e)); }
@@ -597,7 +623,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#library aside details.sec .navbtn') || !e.target.closest('#library aside details.sec, #newCategory, dialog, menu, [popover]')) fly(null);
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fly(null); });
-window.lib = { updateMany, state, found: () => (state.filter.type === 'trash' ? state.trash : state.files).map((f) => ({ file: f, ...book(f) })).filter(matches), book, update, render, edit, open, back, addBooks, setCategories, status, session, current: () => openId };
+window.lib = { updateMany, state, found: () => (state.filter.type === 'trash' ? state.trash : state.files).map((f) => ({ file: f, ...book(f) })).filter((b) => state.filter.type === 'trash' || inSection(b)).filter(matches), book, update, render, edit, open, back, addBooks, setCategories, status, session, current: () => openId };
 await import('./ux.js');
 await import('./shelf.js');
 await import('./library.js');
@@ -606,6 +632,7 @@ await import('./bulk.js');
 await import('./pages.js');
 await import('./highlights.js');
 await import('./highlights-page.js');
+await import('./cards.js');
 // Puts the book back exactly: page, place on it, zoom, and all monitors if it was spread.
 async function reopen(id) {
   const file = state.files.find((f) => f.id === id);
@@ -624,7 +651,7 @@ async function reopen(id) {
   if (openId === id && !moved) window.reader.sync(pos >= 1 && Math.abs(Math.floor(pos) - page) <= 12 ? pos : page, page);
 }
 const scrolled = () => { try { return JSON.parse(localStorage.getItem('bookslibrary.scroll')) || {}; } catch { return {}; } };
-const SCREENS = { logs: '#open-logs', history: '#historyBtn', sync: '#syncBtn', stats: '#statsBtn', highlights: '#highlightsBtn' };
+const SCREENS = { logs: '#open-logs', history: '#historyBtn', sync: '#syncBtn', stats: '#statsBtn', highlights: '#highlightsBtn', cards: '#cardsBtn' };
 // Another device moved on. Follow it when you have just arrived here or left this one alone, never under your hands.
 let arrived = Date.now(), touched = 0;
 for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(type, () => { touched = Date.now(); }, { capture: true, passive: true });

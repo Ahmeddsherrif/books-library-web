@@ -48,6 +48,11 @@ function showTabs(on, save = true) {
 }
 const toggleTabs = () => showTabs($('#reader').classList.contains('tabs-off'));
 $('#tabsBtn').onclick = toggleTabs;
+$('#headSearch').onclick = () => {
+  $('#reader').classList.add('side-open');
+  $('[data-tab="searchPane"]').click();
+  $('#findInput').focus();
+};
 // While the bar is hidden: touch the top edge (or tap the small arrow) to bring it over the page for a moment.
 const peekBar = (on) => $('#reader').classList.toggle('bar-peek', on);
 $('#barShow').onclick = () => peekBar(true);

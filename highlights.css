@@ -1,115 +1,101 @@
 /* Highlights page: fold bars, books, quote cards, review. */
-#hlSearch { display: none !important; }
+:is(#hlSearch, #cdSearch) { display: none !important; }
 #library#library[data-page="highlights"] main > header > #hlSearch { display: flex !important; }
+#library#library[data-page="cards"] main > header > #cdSearch { display: flex !important; }
 #library[data-page="highlights"] main > header .ptitle h2 { flex: none; }
+#library[data-page="cards"] main > header .ptitle h2 { flex: none; }
 #library[data-page="highlights"] main > #highlightsPage { align-self: stretch; box-sizing: border-box; flex: 1; width: auto; max-width: none; min-width: 0; min-height: 0; margin: 0; padding: 14px 28px calc(28px + env(safe-area-inset-bottom)); overflow: auto; }
+#library[data-page="cards"] main > #cardsPage { align-self: stretch; box-sizing: border-box; flex: 1; width: auto; max-width: none; min-width: 0; min-height: 0; margin: 0; padding: 14px 28px calc(28px + env(safe-area-inset-bottom)); overflow: auto; }
 #library[data-page="highlights"] main > #highlightsPage { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+#library[data-page="cards"] main > #cardsPage { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .hl-dot.hl-yellow, .hl-card.hl-yellow, .hl-slide.hl-yellow { --dot: #ffd43b; }
 .hl-dot.hl-green, .hl-card.hl-green, .hl-slide.hl-green { --dot: #51cf66; }
 .hl-dot.hl-blue, .hl-card.hl-blue, .hl-slide.hl-blue { --dot: #4dabf7; }
 .hl-dot.hl-pink, .hl-card.hl-pink, .hl-slide.hl-pink { --dot: #f783ac; }
-#highlightsPage .hl-layout { display: grid; flex: 1; grid-template-columns: clamp(230px, 24vw, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
-#highlightsPage :is(.hl-rail, .hl-main) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-#highlightsPage .hl-rail { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; margin: 0; padding: 14px 12px 28px; border-right: 1px solid #16181d; }
-#highlightsPage .hl-rail > * { flex: none; }
-#highlightsPage .hl-rail .ghead { padding-block: 0; }
-#highlightsPage .hl-tree { display: flex; flex-direction: column; gap: 4px; margin-left: 15px; padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); }
-#highlightsPage .hl-groupby { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin: 10px 0 2px; padding: 0 4px 0 10px; color: var(--muted); font-size: 12px; }
-#highlightsPage .hl-groupby select { width: auto; height: 30px; min-height: 30px; margin: 0; border: 0; background-color: transparent; font-size: 12px; }
-#highlightsPage .hl-entry { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 7px 10px; border: 0; border-radius: 14px; background: none; box-shadow: none; text-align: left; }
-#highlightsPage .hl-entry:hover { background: #ffffff0a; }
-#highlightsPage .hl-entry.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
-#highlightsPage .th.all { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-#highlightsPage .hl-name { display: grid; flex: 1; gap: 2px; min-width: 0; }
-#highlightsPage .hl-name strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px; line-height: 1.35; }
-#highlightsPage .hl-name small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-#highlightsPage .hl-num { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+:is(#highlightsPage, #cardsPage) .hl-layout { display: grid; flex: 1; grid-template-columns: clamp(230px, 24vw, 340px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+:is(#highlightsPage, #cardsPage) :is(.hl-rail, .hl-main) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+:is(#highlightsPage, #cardsPage) .hl-rail { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px; margin: 0; padding: 14px 12px 28px; border-right: 1px solid #16181d; }
+:is(#highlightsPage, #cardsPage) .hl-rail > * { flex: none; }
+:is(#highlightsPage, #cardsPage) .hl-rail .ghead { padding-block: 0; }
+:is(#highlightsPage, #cardsPage) .hl-tree { display: flex; flex-direction: column; gap: 4px; margin-left: 15px; padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+:is(#highlightsPage, #cardsPage) .hl-groupby { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin: 10px 0 2px; padding: 0 4px 0 10px; color: var(--muted); font-size: 12px; }
+:is(#highlightsPage, #cardsPage) .hl-groupby select { width: auto; height: 30px; min-height: 30px; margin: 0; border: 0; background-color: transparent; font-size: 12px; }
+:is(#highlightsPage, #cardsPage) .hl-entry { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 7px 10px; border: 0; border-radius: 14px; background: none; box-shadow: none; text-align: left; }
+:is(#highlightsPage, #cardsPage) .hl-entry:hover { background: #ffffff0a; }
+:is(#highlightsPage, #cardsPage) .hl-entry.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+:is(#highlightsPage, #cardsPage) .th.all { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+:is(#highlightsPage, #cardsPage) .hl-name { display: grid; flex: 1; gap: 2px; min-width: 0; }
+:is(#highlightsPage, #cardsPage) .hl-name strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px; line-height: 1.35; }
+:is(#highlightsPage, #cardsPage) .hl-name small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+:is(#highlightsPage, #cardsPage) .hl-num { flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-#highlightsPage .hl-main { padding: 0 28px calc(32px + env(safe-area-inset-bottom)); }
-#highlightsPage .hl-head { position: sticky; top: 0; z-index: 5; display: grid; justify-content: stretch; gap: 14px; margin: 0 0 16px; padding: 18px 0 12px; border: 0; background: var(--bg, #000); }
-#highlightsPage .hl-back { display: none; }
-#highlightsPage .hl-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
-#highlightsPage .hl-title > div { min-width: 0; }
-#highlightsPage .hl-title h3 { margin: 0; color: var(--text); text-transform: none; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; }
-#highlightsPage .hl-title p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
-#highlightsPage .hl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#highlightsPage .spacer { flex: 1; }
-#highlightsPage .hl-tools :is(select, button:not(.hl-dot, .all)) { width: auto; height: 36px; min-height: 36px; max-width: 200px; margin: 0; padding: 0 14px; border: 0; border-radius: 99px; background-color: #121419; box-shadow: none; font-size: 13px; }
-#highlightsPage .hl-tools select.hl-add { max-width: 112px; white-space: nowrap; }
-#highlightsPage .hl-tools select.hl-kebab { max-width: 68px; }
-#highlightsPage .hl-tools button.primary { background-color: var(--accent); color: #05231d; font-weight: 700; }
-#highlightsPage .hl-tools .danger { color: var(--danger); }
-#highlightsPage .hl-chips { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 99px; background: #121419; }
-#highlightsPage .hl-chips button { display: grid; place-items: center; width: 32px; min-width: 32px; height: 30px; min-height: 30px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; box-shadow: none; font-size: 12px; }
-#highlightsPage .hl-chips button.hl-dot::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: var(--dot); }
-#highlightsPage .hl-chips button.on { background: #ffffff1f; }
+:is(#highlightsPage, #cardsPage) .hl-main { padding: 0 28px calc(32px + env(safe-area-inset-bottom)); }
+:is(#highlightsPage, #cardsPage) .hl-head { position: sticky; top: 0; z-index: 5; display: grid; justify-content: stretch; gap: 14px; margin: 0 0 16px; padding: 18px 0 12px; border: 0; background: var(--bg, #000); }
+:is(#highlightsPage, #cardsPage) .hl-back { display: none; }
+:is(#highlightsPage, #cardsPage) .hl-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
+:is(#highlightsPage, #cardsPage) .hl-title > div { min-width: 0; }
+:is(#highlightsPage, #cardsPage) .hl-title h3 { margin: 0; color: var(--text); text-transform: none; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; }
+:is(#highlightsPage, #cardsPage) .hl-title p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+:is(#highlightsPage, #cardsPage) .hl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:is(#highlightsPage, #cardsPage) .spacer { flex: 1; }
+:is(#highlightsPage, #cardsPage) .hl-tools :is(select, button:not(.hl-dot, .all)) { width: auto; height: 36px; min-height: 36px; max-width: 200px; margin: 0; padding: 0 14px; border: 0; border-radius: 99px; background-color: #121419; box-shadow: none; font-size: 13px; }
+:is(#highlightsPage, #cardsPage) .hl-tools select.hl-add { max-width: 112px; white-space: nowrap; }
+:is(#highlightsPage, #cardsPage) .hl-tools select.hl-kebab { max-width: 68px; }
+:is(#highlightsPage, #cardsPage) .hl-tools button.primary { background-color: var(--accent); color: #05231d; font-weight: 700; }
+:is(#highlightsPage, #cardsPage) .hl-tools .danger { color: var(--danger); }
+:is(#highlightsPage, #cardsPage) .hl-chips { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 99px; background: #121419; }
+:is(#highlightsPage, #cardsPage) .hl-chips button { display: grid; place-items: center; width: 32px; min-width: 32px; height: 30px; min-height: 30px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; box-shadow: none; font-size: 12px; }
+:is(#highlightsPage, #cardsPage) .hl-chips button.hl-dot::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: var(--dot); }
+:is(#highlightsPage, #cardsPage) .hl-chips button.on { background: #ffffff1f; }
 
-#highlightsPage .hl-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-#highlightsPage .hl-card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; margin: 0; padding: 20px 20px 10px 24px; border: 0; border-radius: 18px; background: #0f1115; }
-#highlightsPage .hl-card::before { content: ''; position: absolute; left: 0; top: 20px; bottom: 20px; width: 3px; border-radius: 0 3px 3px 0; background: var(--dot, var(--accent)); }
-#highlightsPage .hl-card.selected { box-shadow: inset 0 0 0 1.5px var(--accent); }
+:is(#highlightsPage, #cardsPage) .hl-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+:is(#highlightsPage, #cardsPage) .hl-card { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; margin: 0; padding: 20px 20px 10px 24px; border: 0; border-radius: 18px; background: #0f1115; }
+:is(#highlightsPage, #cardsPage) .hl-card::before { content: ''; position: absolute; left: 0; top: 20px; bottom: 20px; width: 3px; border-radius: 0 3px 3px 0; background: var(--dot, var(--accent)); }
+:is(#highlightsPage, #cardsPage) .hl-card.selected { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .hl-card blockquote, .hl-slide blockquote { margin: 0; font-family: ui-serif, 'New York', Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-#highlightsPage .hl-card blockquote { font-size: 17.5px; line-height: 1.65; }
-#highlightsPage .hl-card blockquote.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; line-clamp: 7; overflow: hidden; }
-#highlightsPage .hl-more { align-self: flex-start; min-height: 0; margin: 4px 0 0; padding: 4px 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: 13px; }
+:is(#highlightsPage, #cardsPage) .hl-card blockquote { font-size: 17.5px; line-height: 1.65; }
+:is(#highlightsPage, #cardsPage) .hl-card blockquote.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; line-clamp: 7; overflow: hidden; }
+:is(#highlightsPage, #cardsPage) .hl-more { align-self: flex-start; min-height: 0; margin: 4px 0 0; padding: 4px 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: 13px; }
 .hl-note { margin: 12px 0 0; color: var(--accent); font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
-#highlightsPage .hl-card footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 12px 0 0; padding: 0; border: 0; background: none; }
-#highlightsPage .hl-card footer small { display: grid; min-width: 0; color: var(--muted); font-size: 12px; }
-#highlightsPage .hl-from { overflow: hidden; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font-size: 12px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-#highlightsPage .hl-btns { display: flex; flex: none; }
-#highlightsPage .hl-act { display: grid; place-items: center; width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; box-shadow: none; color: var(--muted); }
-#highlightsPage .hl-act:hover { background: #ffffff12; color: var(--text); }
-#highlightsPage .hl-act.danger:hover { color: var(--danger); }
-@media (hover: hover) { #highlightsPage .hl-card:not(:hover, :focus-within) .hl-btns { opacity: 0; } }
-#highlightsPage mark { border-radius: 3px; background: #f2a65a99; color: inherit; }
-#highlightsPage .hl-empty { padding: 40px 12px; text-align: center; }
-#highlightsPage .hl-form { display: grid; gap: 8px; padding-bottom: 8px; }
-#highlightsPage .hl-form :is(textarea, input) { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; }
-#highlightsPage .hl-form textarea { min-height: 140px; resize: vertical; }
-#highlightsPage .hl-form > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#highlightsPage .hl-form label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
-#highlightsPage .hl-form input[type="number"] { width: 90px; }
-#highlightsPage .hl-dots button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; margin-right: 4px; padding: 0; border: 7px solid #0f1013; border-radius: 50%; background: var(--dot); }
-#highlightsPage .hl-dots button.on { border-width: 3px; border-color: var(--text); }
+:is(#highlightsPage, #cardsPage) .hl-card footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 12px 0 0; padding: 0; border: 0; background: none; }
+:is(#highlightsPage, #cardsPage) .hl-card footer small { display: grid; min-width: 0; color: var(--muted); font-size: 12px; }
+:is(#highlightsPage, #cardsPage) .hl-from { overflow: hidden; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font-size: 12px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+:is(#highlightsPage, #cardsPage) .hl-btns { display: flex; flex: none; }
+:is(#highlightsPage, #cardsPage) .hl-act { display: grid; place-items: center; width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; box-shadow: none; color: var(--muted); }
+:is(#highlightsPage, #cardsPage) .hl-act:hover { background: #ffffff12; color: var(--text); }
+:is(#highlightsPage, #cardsPage) .hl-act.danger:hover { color: var(--danger); }
+@media (hover: hover) { :is(#highlightsPage, #cardsPage) .hl-card:not(:hover, :focus-within) .hl-btns { opacity: 0; } }
+:is(#highlightsPage, #cardsPage) mark { border-radius: 3px; background: #f2a65a99; color: inherit; }
+:is(#highlightsPage, #cardsPage) .hl-empty { padding: 40px 12px; text-align: center; }
+:is(#highlightsPage, #cardsPage) .hl-form { display: grid; gap: 8px; padding-bottom: 8px; }
+:is(#highlightsPage, #cardsPage) .hl-form :is(textarea, input) { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; }
+:is(#highlightsPage, #cardsPage) .hl-form textarea { min-height: 140px; resize: vertical; }
+:is(#highlightsPage, #cardsPage) .hl-form > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:is(#highlightsPage, #cardsPage) .hl-form label { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+:is(#highlightsPage, #cardsPage) .hl-form input[type="number"] { width: 90px; }
+:is(#highlightsPage, #cardsPage) .hl-dots button { width: 28px; min-width: 28px; height: 28px; min-height: 28px; margin-right: 4px; padding: 0; border: 7px solid #0f1013; border-radius: 50%; background: var(--dot); }
+:is(#highlightsPage, #cardsPage) .hl-dots button.on { border-width: 3px; border-color: var(--text); }
 
-dialog.hl-review { box-sizing: border-box; width: min(720px, calc(100vw - 24px)); height: min(640px, calc(100dvh - 48px)); padding: 0; border: 1px solid #262a33; border-radius: 24px; background: #0c0d10; color: var(--text); }
-dialog.hl-review[open] { display: flex; flex-direction: column; }
-dialog.hl-review::backdrop { background: #000c; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.hl-review > :is(header, footer) { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 12px 16px; border: 0; background: none; }
-.hl-review button { min-height: 44px; margin: 0; padding: 0 18px; border: 1px solid #262a33; border-radius: 14px; background: #15171c; }
-.hl-slide { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; padding: 8px 32px; }
-.hl-slide > :first-child { margin-top: auto; }
-.hl-slide > :last-child { margin-bottom: auto; }
-.hl-slide blockquote { padding-left: 18px; border-left: 4px solid var(--dot); font-size: 26px; line-height: 1.5; }
-.hl-slide blockquote.long { font-size: 19px; line-height: 1.7; }
-.hl-slide > * { flex: none; }
-.hl-slide cite { margin-top: 18px; color: var(--muted); font-size: 13px; font-style: normal; }
 
 /* Touch: the colours dock at the bottom, in thumb reach and clear of the system's selection menu. */
 @media (pointer: coarse) {
   #reader#reader .hl-pop.selecting-text { left: 50% !important; top: auto !important; bottom: calc(14px + env(safe-area-inset-bottom)); translate: -50% 0 !important; padding: 8px; border-radius: 99px; }
   #reader#reader .hl-pop.selecting-text button { width: 50px; min-width: 50px; height: 50px; min-height: 50px; }
   #reader#reader .hl-pop.selecting-text button.hl-dot::before { width: 28px; height: 28px; }
-  #highlightsPage .hl-act { width: 42px; min-width: 42px; height: 42px; min-height: 42px; }
+  :is(#highlightsPage, #cardsPage) .hl-act { width: 42px; min-width: 42px; height: 42px; min-height: 42px; }
 }
 /* Phones: the list of books first, then one book's quotes. */
 @media (max-width: 700px) {
-  #highlightsPage .hl-layout { grid-template-columns: minmax(0, 1fr); }
-  #highlightsPage .hl-rail { border: 0; }
-  #highlightsPage .hl-layout:not(.detail) .hl-main, #highlightsPage .hl-layout.detail .hl-rail { display: none; }
-  #highlightsPage .hl-main { padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
-  #highlightsPage .hl-head { position: static; gap: 10px; padding-top: 10px; }
-  #highlightsPage .hl-back { display: block; justify-self: start; min-height: 40px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: 15px; }
-  #highlightsPage .hl-title .th { display: none; }
-  #highlightsPage .hl-tools > .spacer { display: none; }
-  #highlightsPage .hl-chips { flex: 1 0 100%; justify-content: space-around; }
-  .hl-slide { padding: 8px 18px; }
-  .hl-slide blockquote { font-size: 21px; }
-  .hl-slide blockquote.long { font-size: 17px; }
+  :is(#highlightsPage, #cardsPage) .hl-layout { grid-template-columns: minmax(0, 1fr); }
+  :is(#highlightsPage, #cardsPage) .hl-rail { border: 0; }
+  :is(#highlightsPage, #cardsPage) .hl-layout:not(.detail) .hl-main, :is(#highlightsPage, #cardsPage) .hl-layout.detail .hl-rail { display: none; }
+  :is(#highlightsPage, #cardsPage) .hl-main { padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+  :is(#highlightsPage, #cardsPage) .hl-head { position: static; gap: 10px; padding-top: 10px; }
+  :is(#highlightsPage, #cardsPage) .hl-back { display: block; justify-self: start; min-height: 40px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font-size: 15px; }
+  :is(#highlightsPage, #cardsPage) .hl-title .th { display: none; }
+  :is(#highlightsPage, #cardsPage) .hl-tools > .spacer { display: none; }
+  :is(#highlightsPage, #cardsPage) .hl-chips { flex: 1 0 100%; justify-content: space-around; }
 }
-/* The reader's highlight tint shares these class names; keep it off the slide and dots. */
-.hl-review .hl-slide { background: none; }
-
 /* The reader's highlight list shares the bookmark list's look; each item carries its colour. */
 #readerBody aside .tabs button { padding-inline: 4px; font-size: 12px; }
 #reader#reader #hlList li.hl-yellow { --dot: #ffd43b; } #reader#reader #hlList li.hl-green { --dot: #51cf66; } #reader#reader #hlList li.hl-blue { --dot: #4dabf7; } #reader#reader #hlList li.hl-pink { --dot: #f783ac; }
@@ -125,3 +111,146 @@ dialog.hl-review::backdrop { background: #000c; backdrop-filter: blur(8px); -web
 /* Search matches on a book page. */
 #pages .find-layer { position: absolute; inset: 0; pointer-events: none; }
 #pages .find-layer i { position: absolute; border-radius: 2px; background: #f2a65a80; }
+
+/* Rectangle snippets. */
+#pages .hl-layer i.area { box-shadow: inset 0 0 0 2px #ffd43b; }
+#pages .hl-layer i.area.hl-green { box-shadow: inset 0 0 0 2px #51cf66; }
+#pages .hl-layer i.area.hl-blue { box-shadow: inset 0 0 0 2px #4dabf7; }
+#pages .hl-layer i.area.hl-pink { box-shadow: inset 0 0 0 2px #f783ac; }
+#pages .hl-layer i.area.on { outline: 2px solid var(--accent); }
+#pages.area-mode, #pages.area-mode * { cursor: crosshair !important; touch-action: none !important; -webkit-user-select: none !important; user-select: none !important; }
+#pages .hl-draw { position: absolute; z-index: 5; box-sizing: border-box; border: 2px dashed #4dabf7; background: #4dabf733; pointer-events: none; }
+img.hl-shot { display: block; align-self: flex-start; max-width: 100%; height: auto; max-height: 320px; object-fit: contain; border-radius: 8px; background: #fff; }
+#reader#reader #hlList .hl-shot { max-height: 160px; margin-bottom: 4px; }
+#reader#reader #hlList .hl-snip button { width: 100%; }
+#areaBtn[aria-pressed="true"] { color: var(--accent); }
+#reader #hlArea { position: fixed; z-index: 46; left: 50%; top: calc(118px + env(safe-area-inset-top)); translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 16px; border-radius: 99px; background: #1c1e24f2; color: #e8eaee; font-size: 13px; white-space: nowrap; box-shadow: 0 8px 28px #000a; }
+#reader #hlArea[hidden] { display: none; }
+#reader #hlArea button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 20px; }
+
+/* types and chapter headings */
+#reader#reader #hlList li.hl-group { padding: 10px 4px 2px; border: 0; background: none; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+:is(#highlightsPage, #cardsPage) .hl-cards .hl-sec { margin: 10px 0 -4px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+:is(#highlightsPage, #cardsPage) .hl-chips { flex-wrap: wrap; border-radius: 18px; }
+:is(#highlightsPage, #cardsPage) .hl-chips button.hl-dot { display: flex; width: auto; gap: 6px; padding: 0 10px; }
+.hl-types { min-width: min(320px, 90vw); padding: 18px; border: 0; border-radius: 16px; background: #15171c; color: #e8eaee; }
+.hl-types label { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.hl-types .hl-dot { display: block; width: 14px; height: 14px; min-width: 14px; border-radius: 50%; background: var(--dot); }
+.hl-types input { flex: 1; }
+.hl-types footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.hl-types .hl-dot.hl-yellow { --dot: #ffd43b; } .hl-types .hl-dot.hl-green { --dot: #51cf66; } .hl-types .hl-dot.hl-blue { --dot: #4dabf7; } .hl-types .hl-dot.hl-pink { --dot: #f783ac; }
+
+/* one book: full width, a panel per section, cards side by side */
+:is(#highlightsPage, #cardsPage) .hl-main.reading > * { width: 100%; box-sizing: border-box; }
+:is(#highlightsPage, #cardsPage) .reading .hl-head { margin-bottom: 14px; border-bottom: 1px solid #1b1e25; }
+:is(#highlightsPage, #cardsPage) .reading .hl-cards { gap: 14px; align-content: start; }
+:is(#highlightsPage, #cardsPage) .hl-tools .hl-seg { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: #121419; }
+:is(#highlightsPage, #cardsPage) .hl-tools .hl-seg button { height: 30px; min-height: 30px; padding: 0 13px; background: none; }
+:is(#highlightsPage, #cardsPage) .hl-tools .hl-seg button.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font-weight: 700; }
+:is(#highlightsPage, #cardsPage) .hl-toc { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin: 0; padding: 0; border: 0; }
+:is(#highlightsPage, #cardsPage) .hl-toc button { flex: none; display: flex; align-items: center; gap: 8px; width: auto; min-height: 30px; margin: 0; padding: 4px 12px; border: 1px solid #222630; border-radius: 99px; background: none; box-shadow: none; font-size: 12.5px; }
+:is(#highlightsPage, #cardsPage) .hl-toc small { color: var(--muted); }
+:is(#highlightsPage, #cardsPage) .hl-panel { padding: 6px 14px 14px; border: 1px solid #171a20; border-radius: 20px; background: #07080a; scroll-margin-top: 150px; }
+:is(#highlightsPage, #cardsPage) .hl-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 0; border: 0; background: none; }
+:is(#highlightsPage, #cardsPage) .hl-panel > header button { width: auto; min-height: 40px; margin: 0; border: 0; background: none; box-shadow: none; }
+:is(#highlightsPage, #cardsPage) .hl-fold { display: flex; flex: 1; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; padding: 0 4px; text-align: left; }
+:is(#highlightsPage, #cardsPage) .hl-fold .hl-sec { margin: 0; color: var(--text); font-size: 16px; font-weight: 700; letter-spacing: -.01em; text-transform: none; }
+:is(#highlightsPage, #cardsPage) .hl-fold small { padding: 1px 9px; border-radius: 99px; background: #15181f; color: var(--muted); font-size: 12px; }
+:is(#highlightsPage, #cardsPage) .hl-arrow { display: grid; color: var(--accent); transition: rotate .15s; }
+:is(#highlightsPage, #cardsPage) .hl-fold[aria-expanded="true"] .hl-arrow { rotate: 90deg; }
+:is(#highlightsPage, #cardsPage) .hl-part { color: var(--muted); font-size: 12.5px; }
+:is(#highlightsPage, #cardsPage) .hl-part:hover { color: var(--accent); }
+:is(#highlightsPage, #cardsPage) .hl-panel.hl-yellow { --dot: #ffd43b; } :is(#highlightsPage, #cardsPage) .hl-panel.hl-green { --dot: #51cf66; } :is(#highlightsPage, #cardsPage) .hl-panel.hl-blue { --dot: #4dabf7; } :is(#highlightsPage, #cardsPage) .hl-panel.hl-pink { --dot: #f783ac; }
+:is(#highlightsPage, #cardsPage) .hl-panel:is(.hl-yellow, .hl-green, .hl-blue, .hl-pink) .hl-fold .hl-sec { color: var(--dot); }
+:is(#highlightsPage, #cardsPage) .hl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 12px; margin-top: 6px; }
+:is(#highlightsPage, #cardsPage) .hl-card.hl-row { padding: 12px 18px 44px; border: 1px solid color-mix(in srgb, var(--dot) 18%, #1a1d24); border-radius: 16px; background: #101217; }
+:is(#highlightsPage, #cardsPage) .hl-card.hl-row::before { content: none; }
+:is(#highlightsPage, #cardsPage) .hl-row:hover { border-color: color-mix(in srgb, var(--dot) 55%, #1a1d24); }
+:is(#highlightsPage, #cardsPage) .hl-row > header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; padding: 0; border: 0; background: none; }
+:is(#highlightsPage, #cardsPage) .hl-kind { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+:is(#highlightsPage, #cardsPage) .hl-kind::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+:is(#highlightsPage, #cardsPage) .hl-row .hl-page { width: auto; min-height: 26px; margin: 0; padding: 2px 10px; border: 0; border-radius: 99px; background: #191c23; box-shadow: none; color: var(--muted); font-size: 12px; }
+:is(#highlightsPage, #cardsPage) .hl-row .hl-page:hover { color: var(--accent); }
+:is(#highlightsPage, #cardsPage) .hl-row blockquote { font-size: 17px; line-height: 1.65; }
+:is(#highlightsPage, #cardsPage) .hl-row .hl-shot { display: block; max-width: 100%; min-height: 40px; border-radius: 10px; }
+:is(#highlightsPage, #cardsPage) .hl-row .hl-note { margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+:is(#highlightsPage, #cardsPage) .hl-row .hl-btns { position: absolute; right: 8px; bottom: 6px; }
+@media (max-width: 700px) {
+  :is(#highlightsPage, #cardsPage) .hl-panel { padding-inline: 8px; }
+  :is(#highlightsPage, #cardsPage) .hl-tools .hl-seg { flex: 1 0 100%; justify-content: space-around; }
+  :is(#highlightsPage, #cardsPage) .hl-card.hl-row { padding-bottom: 52px; }
+}
+
+/* A clicked highlight, and the book's name on a card in All highlights. */
+:is(#highlightsPage, #cardsPage) .hl-card.hl-row { cursor: pointer; }
+:is(#highlightsPage, #cardsPage) .hl-card.hl-row.focused { border-color: var(--dot); box-shadow: 0 0 0 1px var(--dot); }
+:is(#highlightsPage, #cardsPage) .hl-card.hl-row.focused .hl-btns { opacity: 1; }
+:is(#highlightsPage, #cardsPage) .hl-row > header { gap: 10px; }
+:is(#highlightsPage, #cardsPage) .hl-row > header .hl-from { flex: 1; min-width: 0; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+:is(#highlightsPage, #cardsPage) .hl-row > header input { margin: 0 0 0 auto; }
+:is(#highlightsPage, #cardsPage) .hl-row blockquote.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; line-clamp: 7; overflow: hidden; }
+
+/* One highlight per line, full width. */
+:is(#highlightsPage, #cardsPage) .hl-grid { grid-template-columns: minmax(0, 1fr); }
+/* Toolbar: one height, soft outline, icons. */
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools button.hl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: auto; max-width: none; height: 34px; min-height: 34px; padding: 0 12px; border: 1px solid #ffffff14; border-radius: 10px; background: #ffffff08; color: var(--text); font-size: 13px; font-weight: 600; transition: background .12s, border-color .12s; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools button.hl-btn:hover { border-color: #ffffff2b; background: #ffffff12; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools button.hl-btn.round { width: 34px; padding: 0; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools button.hl-btn.round svg { stroke-width: 3; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools button.hl-btn.primary { border-color: transparent; background: var(--accent); color: #05231d; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools button.hl-btn.primary:hover { filter: brightness(1.08); }
+:is(#highlightsPage, #cardsPage) .hl-btn svg { flex: none; width: 15px; height: 15px; }
+:is(#highlightsPage, #cardsPage) .hl-btn span:empty { display: none; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools .hl-seg { height: 34px; box-sizing: border-box; padding: 2px; border: 1px solid #ffffff14; border-radius: 10px; background: #ffffff05; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-tools .hl-seg button { height: 28px; min-height: 28px; border-radius: 8px; font-size: 13px; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-chips { border: 1px solid #ffffff14; border-radius: 10px; background: #ffffff05; }
+:is(#highlightsPage, #cardsPage) .hl-head .hl-chips button { border-radius: 8px; }
+
+/* Review: one highlight at a time, tinted by its type. */
+dialog.hl-review { box-sizing: border-box; width: min(760px, calc(100vw - 24px)); height: min(620px, calc(100dvh - 32px)); padding: 0; overflow: hidden; border: 1px solid #ffffff14; border-radius: 24px; background: radial-gradient(120% 80% at 50% 0, color-mix(in srgb, var(--c) 13%, transparent), transparent 62%), #0d0e12; color: var(--text); box-shadow: 0 30px 90px #000c; outline: 0; }
+dialog.hl-review[open] { display: flex; flex-direction: column; animation: hl-pop-in .18s ease-out; }
+dialog.hl-review::backdrop { background: #000b; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.hl-review .hl-progress { flex: none; height: 3px; background: #ffffff0d; }
+.hl-review .hl-progress i { display: block; height: 100%; background: var(--c); transition: width .2s; }
+.hl-review > :is(header, footer) { display: flex; flex: none; align-items: center; gap: 10px; margin: 0; padding: 14px 18px; border: 0; background: none; }
+.hl-review header .hl-tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.hl-review header small { margin-right: auto; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.hl-review button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; width: auto; height: 40px; min-height: 40px; margin: 0; padding: 0 14px; border: 1px solid #ffffff14; border-radius: 12px; background: #ffffff08; box-shadow: none; color: var(--text); font-size: 13.5px; font-weight: 600; }
+.hl-review button:hover:not(:disabled) { border-color: #ffffff2b; background: #ffffff12; }
+.hl-review button svg { width: 16px; height: 16px; }
+.hl-review button.quiet { width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--muted); }
+.hl-review button.arrow { width: 46px; height: 46px; min-height: 46px; padding: 0; border-radius: 50%; }
+.hl-review button.arrow svg { width: 20px; height: 20px; }
+.hl-review button.arrow.back svg { rotate: 180deg; }
+.hl-review button:disabled { opacity: .3; }
+.hl-review button.primary, .hl-review button.primary:hover:not(:disabled) { border-color: transparent; background: var(--accent); color: #05231d; }
+.hl-review .hl-actions { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hl-slide { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; padding: 8px 56px; text-align: center; }
+.hl-slide > * { flex: none; }
+.hl-slide > :first-child { margin-top: auto; }
+.hl-slide > :last-child { margin-bottom: auto; }
+.hl-slide.from-right { animation: hl-from-right .2s ease-out; }
+.hl-slide.from-left { animation: hl-from-left .2s ease-out; }
+.hl-slide blockquote { margin: 0; padding: 0; border: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 30px; line-height: 1.5; text-wrap: balance; overflow-wrap: anywhere; }
+.hl-slide blockquote::before { content: '\201C'; display: block; height: .75em; color: var(--c); font-size: 72px; line-height: 1; opacity: .7; }
+.hl-slide blockquote.medium { font-size: 23px; }
+.hl-slide blockquote.long { font-size: 18.5px; line-height: 1.75; text-align: left; text-wrap: pretty; }
+.hl-slide img { align-self: center; max-width: 100%; border-radius: 14px; box-shadow: 0 12px 36px #0009; }
+.hl-slide .hl-note { align-self: center; max-width: 100%; margin-top: 20px; padding: 10px 16px; border-radius: 12px; background: #ffffff0a; color: var(--muted); font-size: 14px; }
+.hl-review .hl-source { display: flex; flex: none; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 12px 24px; border-bottom: 1px solid #ffffff0f; }
+.hl-source .th { flex: none; width: 34px; height: 48px; border-radius: 6px; }
+.hl-source > div { display: grid; min-width: 0; text-align: left; }
+.hl-source strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.hl-source small { color: var(--muted); font-size: 12px; }
+@keyframes hl-pop-in { from { opacity: 0; scale: .97; } }
+@keyframes hl-from-right { from { opacity: 0; translate: 24px 0; } }
+@keyframes hl-from-left { from { opacity: 0; translate: -24px 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.hl-review[open], .hl-slide { animation: none !important; } }
+@media (max-width: 700px) {
+  dialog.hl-review { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .hl-slide { padding: 8px 22px; }
+  .hl-slide blockquote { font-size: 24px; }
+  .hl-slide blockquote.medium { font-size: 20px; }
+  .hl-slide blockquote.long { font-size: 17px; }
+  .hl-review .hl-actions button:not(.primary) span { display: none; }
+}

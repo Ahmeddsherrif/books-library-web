@@ -1,27 +1,31 @@
 // Text selection that sits on the letters, and highlights kept in the book's record (synced like bookmarks).
+import { KINDS, NAMES_KEY, kindNames } from './hl-files.js';
 const $ = (s) => document.querySelector(s);
 const pages = $('#pages');
-const COLORS = [['Yellow', 'hl-yellow'], ['Green', 'hl-green'], ['Blue', 'hl-blue'], ['Pink', 'hl-pink']];
+const COLORS = KINDS.map(([color]) => ['', color]); // [name, colour]: a colour is a type of highlight
 const list = () => window.reader.book()?.get().highlights || [];
 const openId = () => window.reader.book()?.id;
 
-const NAMES = Object.fromEntries(COLORS.map(([label, color]) => [color, label]));
-let picked = null, wanted = null; // the selected highlight, and one to scroll to once it is drawn
-
-// One way to change a book's highlights, open or not, in Trash or not. Sync picks it up from here.
-const fileOf = (id) => [...window.lib.state.files, ...(window.lib.state.trash || [])].find((f) => f.id === id);
-function change(bookId, edit) {
-  const file = fileOf(bookId);
-  if (!file) return;
-  const highlights = edit(window.lib.book(file).highlights || []);
-  if (window.lib.state.files.includes(file)) window.lib.update(bookId, { highlights });
-  else {
-    window.lib.state.meta.books[bookId] = { ...window.lib.book(file), highlights, updatedAt: Date.now() };
-    window.api.saveMeta(window.lib.state.meta);
-  }
+const NAMES = {};
+const named = () => { Object.assign(NAMES, kindNames()); for (const c of COLORS) c[0] = NAMES[c[1]]; };
+named();
+// Names of the types, shared by every device through settings.json.
+function rename(values) {
+  localStorage.setItem(NAMES_KEY, JSON.stringify(values));
+  named();
   paint();
   dispatchEvent(new Event('highlights-changed'));
 }
+addEventListener('settings-synced', (e) => { if (e.detail.includes(NAMES_KEY)) { named(); paint(); dispatchEvent(new Event('highlights-changed')); } });
+let picked = null, wanted = null; // the selected highlight, and one to scroll to once it is drawn
+
+// One way to change a book's highlights, open or not, in Trash or not. marks.js stores and syncs it.
+function change(bookId, edit) {
+  window.marks.set(bookId, edit(window.marks.of(bookId)));
+  paint();
+  dispatchEvent(new Event('highlights-changed'));
+}
+addEventListener('marks-synced', () => queueMicrotask(() => { paint(); dispatchEvent(new Event('highlights-changed')); }));
 // Removes any number of highlights, from any books, with one Undo.
 function remove(rows) {
   const books = new Map();
@@ -37,7 +41,24 @@ async function show(bookId, h) {
   await window.lib.open(bookId, h.page);
   paint();
 }
-window.highlights = { COLORS, NAMES, change, remove, patch, show };
+// The one right-click menu of a highlight, wherever it is shown.
+const menu = (bookId, h, { open, edit, copy, extra = [] }) => [
+  `${NAMES[h.color]} · Page ${h.page}`,
+  { colors: COLORS.map(([label, color]) => [label, color, h.color === color, () => patch(bookId, [h.id], { color })]) },
+  open && ['Open in book', open, { icon: 'open' }],
+  edit && [h.note ? 'Edit note' : 'Add note', edit, { icon: 'edit' }],
+  [h.img ? 'Copy snippet' : 'Copy highlighted text', copy || (() => copyOf(h, bookId)), { icon: 'copy' }],
+  ['Add to Cards', () => window.cards.fromHighlight(bookId, h), { icon: 'plus' }],
+  ...extra,
+  '-',
+  ['Delete highlight', () => remove([{ bookId, h }]), { danger: true, icon: 'trash' }]
+].filter(Boolean);
+function popup(e, items) {
+  e.preventDefault();
+  e.stopPropagation();
+  window.ux.openMenu(e.clientX, e.clientY, items, e.target.closest('dialog') || document.body);
+}
+window.highlights = { COLORS, NAMES, rename, change, remove, patch, show, menu, popup, snapshot, copyImage: (h, bookId) => copyOf(h, bookId) };
 
 // ---------- selection ----------
 // pdf.js guesses each font's ascent and can put the selectable text below the letters.
@@ -92,6 +113,151 @@ pages.addEventListener('pointerdown', (e) => {
 addEventListener('pointerup', reset);
 addEventListener('blur', reset);
 
+// ---------- rectangle snippets: drag over any part of a page (diagrams, tables, scans) ----------
+const hint = Object.assign(document.createElement('div'), { id: 'hlArea', hidden: true });
+const cancel = Object.assign(document.createElement('button'), { type: 'button', textContent: '×', ariaLabel: 'Cancel rectangle highlight', onclick: () => areaMode(false) });
+hint.append('Drag a rectangle over the page', cancel);
+const areaBtn = Object.assign(document.createElement('button'), { type: 'button', id: 'areaBtn', className: 'rbtn', title: 'Highlight a rectangle (R, or Alt+drag)', ariaLabel: 'Highlight a rectangle', ariaPressed: 'false',
+  innerHTML: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 9h6v6H9z"/></svg>', onclick: () => areaMode() });
+$('#bookmark').before(areaBtn);
+$('#reader').append(hint);
+let areaOn = false, drag = null, dragged = 0;
+function areaMode(on = !areaOn) {
+  areaOn = on;
+  hint.hidden = !on;
+  areaBtn.ariaPressed = String(on);
+  pages.classList.toggle('area-mode', on);
+  if (!on) { drag?.box.remove(); drag = null; return; }
+  getSelection().removeAllRanges();
+  window.reader.closeDrawer();
+}
+const spot = (e, page) => {
+  const r = page.getBoundingClientRect(), clamp = (v) => Math.min(Math.max(v, 0), 1);
+  return [clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)];
+};
+const rectOf = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])].map((v) => Math.round(v * 1e5) / 1e5);
+pages.addEventListener('pointerdown', (e) => {
+  const page = e.target.closest('.page');
+  if (!page || e.button !== 0 || !e.isPrimary || !(areaOn || e.altKey)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const box = Object.assign(document.createElement('div'), { className: 'hl-draw' });
+  page.append(box);
+  drag = { page, box, from: spot(e, page), x: e.clientX, y: e.clientY, id: e.pointerId };
+  pages.setPointerCapture(e.pointerId);
+}, true);
+pages.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [l, t, w, ht] = rectOf(drag.from, spot(e, drag.page));
+  drag.box.style.cssText = `left:${l * 100}%;top:${t * 100}%;width:${w * 100}%;height:${ht * 100}%`;
+});
+const drop = (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { page, box, from, x, y } = drag;
+  drag = null;
+  box.remove();
+  if (e.type === 'pointercancel') return;
+  e.stopPropagation();
+  dragged = Date.now();
+  if (Math.abs(e.clientX - x) < 8 || Math.abs(e.clientY - y) < 8) { const hit = under(e); if (hit) { areaMode(false); choose(hit); } return; }
+  snip(page, rectOf(from, spot(e, page)));
+};
+pages.addEventListener('pointerup', drop, true);
+pages.addEventListener('pointercancel', drop, true);
+// The click that ends a drag, and the swipe, pinch and long-press gestures, stay out of the way.
+pages.addEventListener('click', (e) => { if (areaOn || Date.now() - dragged < 400) e.stopPropagation(); }, true);
+for (const type of ['touchstart', 'touchmove', 'touchend']) addEventListener(type, (e) => { if (areaOn && e.target.closest?.('#pages .page')) e.stopPropagation(); }, { capture: true, passive: true });
+// The words inside the rectangle, so a snippet can be searched and copied.
+function wordsIn(page, [l, t, w, ht]) {
+  const r = page.getBoundingClientRect(), out = [], range = document.createRange();
+  for (const span of page.querySelectorAll('.textLayer span')) {
+    const node = span.firstChild;
+    if (node?.nodeType !== 3) continue;
+    for (const m of node.data.matchAll(/\S+/g)) {
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + m[0].length);
+      const b = range.getBoundingClientRect(), x = (b.left + b.width / 2 - r.left) / r.width, y = (b.top + b.height / 2 - r.top) / r.height;
+      if (x >= l && x <= l + w && y >= t && y <= t + ht) out.push(m[0]);
+    }
+  }
+  return out.join(' ').slice(0, 10000);
+}
+// The page colours are a CSS filter on the canvas, which a copy of its pixels does not carry. Applied by hand,
+// because Safari has no canvas filter.
+function asSeen(ink, width, height, filter) {
+  const steps = [...filter.matchAll(/([a-z-]+)\(([\d.]+)(%?)/g)].map(([, name, value, percent]) => {
+    const v = percent ? value / 100 : Number(value);
+    if (name === 'invert') return [1 - 2 * v, 0, 0, 0, 1 - 2 * v, 0, 0, 0, 1 - 2 * v, 255 * v];
+    if (name === 'brightness') return [v, 0, 0, 0, v, 0, 0, 0, v, 0];
+    if (name === 'sepia') {
+      const k = 1 - Math.min(v, 1);
+      return [0.393 + 0.607 * k, 0.769 - 0.769 * k, 0.189 - 0.189 * k, 0.349 - 0.349 * k, 0.686 + 0.314 * k, 0.168 - 0.168 * k, 0.272 - 0.272 * k, 0.534 - 0.534 * k, 0.131 + 0.869 * k, 0];
+    }
+    if (name !== 'hue-rotate') return null;
+    const c = Math.cos((v * Math.PI) / 180), n = Math.sin((v * Math.PI) / 180);
+    return [0.213 + 0.787 * c - 0.213 * n, 0.715 - 0.715 * c - 0.715 * n, 0.072 - 0.072 * c + 0.928 * n,
+      0.213 - 0.213 * c + 0.143 * n, 0.715 + 0.285 * c + 0.14 * n, 0.072 - 0.072 * c - 0.283 * n,
+      0.213 - 0.213 * c - 0.787 * n, 0.715 - 0.715 * c + 0.715 * n, 0.072 + 0.928 * c + 0.072 * n, 0];
+  }).filter(Boolean);
+  if (!steps.length) return;
+  const image = ink.getImageData(0, 0, width, height), d = image.data;
+  const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+  for (let i = 0; i < d.length; i += 4) {
+    for (const [a, b, c, e, f, g, h, j, k, add] of steps) {
+      const r = d[i], gr = d[i + 1], bl = d[i + 2];
+      d[i] = clamp(a * r + b * gr + c * bl + add);
+      d[i + 1] = clamp(e * r + f * gr + g * bl + add);
+      d[i + 2] = clamp(h * r + j * gr + k * bl + add);
+    }
+  }
+  ink.putImageData(image, 0, 0);
+}
+// A small JPEG of the rectangle as it looks on screen, kept with the highlight so it shows everywhere without opening the book.
+function picture(page, [l, t, w, ht], maxW = 560, maxH = 700, quality = 0.6) {
+  const from = page.querySelector('canvas');
+  if (!from?.width) return '';
+  const sw = w * from.width, sh = ht * from.height, k = Math.min(1, maxW / sw, maxH / sh);
+  const to = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(sw * k)), height: Math.max(1, Math.round(sh * k)) });
+  const ink = to.getContext('2d');
+  ink.fillStyle = '#fff';
+  ink.fillRect(0, 0, to.width, to.height);
+  ink.drawImage(from, l * from.width, t * from.height, sw, sh, 0, 0, to.width, to.height);
+  asSeen(ink, to.width, to.height, getComputedStyle(from).filter);
+  const small = to.toDataURL('image/webp', quality); // Safari cannot write WebP and gets JPEG
+  return small.startsWith('data:image/webp') ? small : to.toDataURL('image/jpeg', quality);
+}
+function snip(page, rect) {
+  const image = picture(page, rect);
+  if (!image) return window.shelf.toast('This page is still loading. Try again.');
+  const at = Date.now();
+  const h = { id: `${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind: 'area', color: COLORS[0][1], at, note: '', page: Number(page.dataset.page), rects: [rect], text: wordsIn(page, rect), image, chapter: window.reader.chapterOf(Number(page.dataset.page)) || '' };
+  areaMode(false);
+  change(openId(), (all) => [...all, h]);
+  choose(h);
+}
+// A whole page as it looks, sharp enough to read on a card.
+function snapshot(number) {
+  const page = pages.querySelector(`.page[data-page="${number}"]`);
+  return page ? picture(page, [0, 0, 1, 1], 1400, 1900, 0.75) : '';
+}
+async function copyOf(h, bookId = openId()) {
+  const url = h.img ? await window.marks.image(bookId, h) : '';
+  if (!url) return navigator.clipboard.writeText(h.text);
+  try {
+    const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+    const c = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+    c.getContext('2d').drawImage(bitmap, 0, 0);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise((done) => c.toBlob(done, 'image/png')) })]);
+  } catch { await navigator.clipboard.writeText(h.text); }
+}
+addEventListener('keydown', (e) => {
+  if ($('#reader').hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input, textarea')) return;
+  if (e.key.toLowerCase() === 'r') areaMode(); else if (e.key === 'Escape' && areaOn) areaMode(false); else return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
+addEventListener('reader-closed', () => areaMode(false));
+
 // ---------- highlights ----------
 // Selected rectangles as fractions of their page, one per line, so they hold at any zoom.
 function selected() {
@@ -110,6 +276,13 @@ function selected() {
       if (node === range.startContainer) part.setStart(node, range.startOffset);
       if (node === range.endContainer) part.setEnd(node, range.endOffset);
       if (part.collapsed) continue;
+      // A drag that stops inside a word takes the whole word.
+      const inWord = (i) => i > 0 && i < node.length && /[\p{L}\p{N}'’]{2}/u.test(node.data.slice(i - 1, i + 1));
+      let from = part.startOffset, to = part.endOffset;
+      while (inWord(from)) from--;
+      while (inWord(to)) to++;
+      part.setStart(node, from);
+      part.setEnd(node, to);
       words.push(part.toString());
       for (const r of part.getClientRects()) {
         if (r.width < 1) continue;
@@ -129,7 +302,7 @@ function add(found, color) {
   const at = Date.now();
   const same = (a, b) => a.page === b.page && JSON.stringify(a.rects) === JSON.stringify(b.rects);
   change(openId(), (all) => [...all.map((h) => (found.some((n) => same(n, h)) ? { ...h, color } : h)),
-    ...found.filter((n) => !all.some((h) => same(n, h))).map((h, i) => ({ id: `${at.toString(36)}${i}${Math.random().toString(36).slice(2, 6)}`, color, at, note: '', ...h }))]);
+    ...found.filter((n) => !all.some((h) => same(n, h))).map((h, i) => ({ id: `${at.toString(36)}${i}${Math.random().toString(36).slice(2, 6)}`, color, at, note: '', chapter: window.reader.chapterOf(h.page) || '', ...h }))]);
   getSelection().removeAllRanges();
 }
 function under(e) {
@@ -151,7 +324,7 @@ function paint() {
     marks.className = 'hl-layer';
     for (const h of mine) for (const [l, t, w, ht] of h.rects) {
       const i = document.createElement('i');
-      i.className = `${h.color}${h.id === picked ? ' on' : ''}${h.note ? ' noted' : ''}`;
+      i.className = `${h.color}${h.kind === 'area' ? ' area' : ''}${h.id === picked ? ' on' : ''}${h.note ? ' noted' : ''}`;
       i.dataset.id = h.id;
       i.style.cssText = `left:${l * 100}%;top:${t * 100}%;width:${w * 100}%;height:${ht * 100}%`;
       marks.append(i);
@@ -196,21 +369,32 @@ function renderList() {
   if (at) stepper.replaceChildren(button('‹', () => step(-1), { ariaLabel: 'Previous highlight', title: 'Previous highlight (,)' }),
     Object.assign(document.createElement('span'), { textContent: `Highlight ${i + 1} of ${all.length}` }),
     button('›', () => step(1), { ariaLabel: 'Next highlight', title: 'Next highlight (.)' }), button('×', () => { at = null; drawn = ''; renderList(); }, { ariaLabel: 'Close' }));
-  const state = JSON.stringify([openId(), at, all]);
+  // Highlights made before chapters were kept get theirs once the contents are known.
+  const missing = (h) => h.chapter === undefined && h.rects.length && window.reader.chapterOf(h.page);
+  if (all.some(missing)) queueMicrotask(() => { if (window.reader.book() && list().some(missing)) change(openId(), (rows) => rows.map((h) => (missing(h) ? { ...h, chapter: window.reader.chapterOf(h.page) } : h))); });
+  const state = JSON.stringify([openId(), at, all, NAMES, all.length > 150 && Math.floor(all.findIndex((h) => h.page >= window.reader.page()) / 50)]);
   if (state === drawn || box.contains(document.activeElement) && document.activeElement.matches('input')) return; // never redraw under your typing
   drawn = state;
+  const here = Math.max(0, i >= 0 ? i : all.findIndex((h) => h.page >= window.reader.page()));
+  const start = Math.max(0, Math.min(here - 50, all.length - 150)), near = all.slice(start, start + 150);
   const make_ = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
-  box.replaceChildren(...all.map((h) => {
+  box.replaceChildren(make_('li', { className: 'hl-snip' }, button('+ Highlight a rectangle', () => areaMode(true), { title: 'R, or Alt+drag on the page' })), ...near.flatMap((h, n) => {
+    const chapter = h.chapter || '', head = chapter && chapter !== (near[n - 1]?.chapter || '') ? make_('li', { className: 'hl-group', textContent: chapter }) : null;
     const bookId = openId(), note = make_('input', { value: h.note || '', placeholder: 'Add a note…', maxLength: 1000, ariaLabel: `Note for highlight on page ${h.page}` });
     note.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') note.blur(); };
     note.onchange = () => patch(bookId, [h.id], { note: note.value.trim() });
     const li = make_('li', { className: `${h.color}${h.id === at ? ' here' : ''}` },
       make_('button', { type: 'button', className: 'bm-go', onclick: () => jump(h) }, make_('span', { className: 'bm-text' },
-        make_('q', { textContent: h.text }), make_('small', { textContent: [`Page ${h.page}`, window.reader.chapterOf(h.page)].filter(Boolean).join(' · ') }))),
+        h.img ? window.marks.shot(bookId, h) : make_('q', { textContent: h.text }), make_('small', { textContent: [NAMES[h.color], `Page ${h.page}`].filter(Boolean).join(' · ') }))),
       button('×', () => remove([{ bookId, h }]), { className: 'bm-del', title: 'Delete highlight', ariaLabel: `Delete highlight on page ${h.page}` }), note);
     li.dataset.page = h.page;
-    return li;
-  }), ...(all.length ? [] : [make_('li', { className: 'bm-empty', textContent: 'Select text in the book to highlight it. Your highlights show up here.' })]));
+    // Click jumps (the button above), double-click writes the note, right-click shows every action.
+    const write = () => { $('#reader').classList.add('side-open'); [...box.querySelectorAll('li[data-id]')].find((n) => n.dataset.id === h.id)?.querySelector('input').focus(); };
+    li.dataset.id = h.id;
+    li.ondblclick = (e) => { if (e.target.closest('input, .bm-del')) return; getSelection().removeAllRanges(); write(); };
+    li.oncontextmenu = (e) => { if (!e.target.closest('input')) popup(e, menu(bookId, h, { open: () => jump(h), edit: write })); };
+    return head ? [head, li] : [li];
+  }), ...(all.length > near.length ? [make_('li', { className: 'bm-empty', textContent: `Showing ${near.length} of ${all.length}, around this page. Search them all on the Highlights page.` })] : []), ...(all.length ? [] : [make_('li', { className: 'bm-empty', textContent: 'Select text, or highlight a rectangle. Your highlights show up here.' })]));
 }
 pages.addEventListener('pagechange', () => renderList());
 document.querySelector('[data-tab="hlList"]').addEventListener('click', () => renderList());
@@ -228,8 +412,9 @@ window.highlightMenu = (e, copy) => {
     found.length && 'Highlight',
     found.length && { colors: COLORS.map(([label, color]) => [label, color, false, () => add(found, color)]) },
     hit && ['Delete highlight', () => remove([{ bookId: openId(), h: hit }]), { danger: true, icon: 'trash' }],
-    hit && !found.length && ['Copy highlighted text', () => copy(hit.text)],
-    (found.length || hit) && '-'
+    hit && !found.length && [hit.img ? 'Copy snippet' : 'Copy highlighted text', () => (hit.img ? copyOf(hit) : copy(hit.text))],
+    ['Highlight a rectangle', () => areaMode(true)],
+    '-'
   ];
 };
 // ---------- the small bar: over a tapped or clicked highlight, or under a touch selection ----------
@@ -267,7 +452,7 @@ function boxOf(h) {
   return { left: page.left + Math.min(...xs) * page.width, right: page.left + Math.max(...right) * page.width,
     top: page.top + Math.min(...h.rects.map((r) => r[1])) * page.height, bottom: page.top + Math.max(...h.rects.map((r) => r[1] + r[3])) * page.height };
 }
-function choose(h) {
+function choose(h, writing = false) {
   close();
   const bookId = openId();
   picked = h.id;
@@ -279,11 +464,13 @@ function choose(h) {
   const bar = make('div', {});
   bar.append(...dots(h.color, (color) => { patch(bookId, [h.id], { color }); close(); }), make('span', {}),
     icon('note', 'Note', () => { note.hidden = !note.hidden; if (!note.hidden) note.focus(); }),
-    icon('copy', 'Copy', () => { navigator.clipboard.writeText(h.text); close(); }),
+    icon('copy', 'Copy', () => { copyOf(h); close(); }),
     icon('trash', 'Delete (Del)', () => { close(); remove([{ bookId, h }]); }));
   node.append(bar, note);
   node.remember = () => remove([{ bookId, h }]);
+  if (writing) note.hidden = false;
   place(node, boxOf(h), false);
+  if (writing) note.focus();
 }
 // Touch has no right-click: the colours appear under whatever you selected.
 function offer() {
@@ -309,6 +496,19 @@ document.addEventListener('selectionchange', () => {
 pages.addEventListener('click', (e) => {
   const hit = getSelection().isCollapsed && under(e);
   if (hit) choose(hit);
+});
+pages.addEventListener('dblclick', (e) => {
+  const hit = !areaOn && under(e);
+  if (!hit) return;
+  getSelection().removeAllRanges();
+  choose(hit, true);
+});
+// Right-click (or hold) on a highlight. With text selected, the reader's own menu offers to highlight it.
+pages.addEventListener('contextmenu', (e) => {
+  const hit = under(e);
+  if (!hit || window.highlights.selects(e) || selected().length) return;
+  close();
+  popup(e, menu(openId(), hit, { edit: () => choose(hit, true), extra: [['Highlight a rectangle', () => areaMode(true)]] }));
 });
 addEventListener('pointerdown', (e) => {
   touch = e.pointerType !== 'mouse';

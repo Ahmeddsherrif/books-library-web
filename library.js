@@ -320,7 +320,7 @@ function toolbar() {
       group('Library',
         item('Add PDFs', 'Upload from this device', 'M12 5v14M5 12h14', () => lib.addBooks()),
         item('Sync now', 'Check Drive for changes', 'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5', () => document.querySelector('#refresh').click()),
-        ...(folder ? [item('Open Drive folder', 'Drop books into Materials', 'M3 7h6l2 2h10v10H3z', () => window.open(folder, '_blank', 'noopener'))] : [])),
+        ...(folder ? [item('Open Drive folder', 'Books and Documents folders', 'M3 7h6l2 2h10v10H3z', () => window.open(folder, '_blank', 'noopener'))] : [])),
       group('Organize',
         item('Manage', 'Statuses, categories and labels', 'M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v14h-4z', () => openManager('status')),
         item('Copy AI instructions', 'Let an AI sort your books', 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', () => copyPrompt())),
@@ -1075,7 +1075,7 @@ window.bookViews = {
     if (shown.length !== all.length) $('#viewSub').textContent = `${shown.length} of ${all.length} books`;
     showStats(ui.stats);
     toolbar();
-    if (ui.mode === 'board' && lib.state.filter.type === 'status') $('#viewTitle').textContent = 'All books';
+    if (ui.mode === 'board' && lib.state.filter.type === 'status') $('#viewTitle').textContent = localStorage.getItem('bookslibrary.section') === 'docs' ? 'All documents' : 'All books';
     $('#library').dataset.mode = ui.mode;
     if (ui.stats) { $('#viewTitle').textContent = 'Statistics'; $('#viewSub').textContent = 'Where your reading time went, across your devices'; renderStats($('#stats'), { all: [...all, ...(lib.state.trash || []).map((f) => ({ file: f, ...lib.book(f) }))],
       records: Object.entries(lib.state.meta.books).filter(([k]) => k.startsWith('_time:')).map(([k, r]) => ({ ...r, device: k.slice(6) })),

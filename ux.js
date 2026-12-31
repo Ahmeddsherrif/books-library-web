@@ -100,7 +100,7 @@ async function newCategory(ids = []) {
   change(ids, () => ({ category: name }));
 }
 async function rename(id) {
-  const title = await ask('Rename book and Drive file', bookOf(id).title);
+  const title = await ask(`Rename ${bookOf(id).kind === 'doc' ? 'document' : 'book'} and Drive file`, bookOf(id).title);
   if (title) change([id], () => ({ title }));
 }
 async function saveCopy(id) {
@@ -135,6 +135,10 @@ function bookMenu(id) {
     [many ? 'Copy titles' : 'Copy title', () => copy(picked.map((x) => x.title).join('\n'))],
     !many && lib.state.offline.has(id) && ['Remove download', () => window.shelf.remove(id)],
     '-',
+    [picked.every((x) => x.kind === 'doc') ? 'Move to Books' : 'Move to Documents', () => {
+      change(ids, () => ({ kind: picked.every((x) => x.kind === 'doc') ? '' : 'doc' }));
+      clearSelection();
+    }, { icon: 'folder' }],
     ['Reset reading progress', async () => await window.sure(`Reset progress for ${ids.length} book(s)?`) && change(ids, () => ({ page: 1, pos: 0, trail: [], pages: 0, status: 'unread', lastOpened: 0 })), { danger: true }],
     ['Move to Trash', () => window.files.trash(ids), { danger: true, key: 'Del' }],
     many && ['Clear selection', clearSelection, { key: 'Esc' }]];
@@ -185,6 +189,8 @@ function pageMenu(page, text) {
       [marked ? 'Unmark page' : 'Bookmark page', 'mark', () => rdr.bookmark(page), false, marked],
       ['Next page', 'next', () => rdr.goTo(page + 1)]] },
     text && ['Copy', () => copy(text), { key: 'Ctrl+C' }],
+    text && ['Add selection to Cards', () => window.cards.fromText(text, page), { icon: 'plus' }],
+    ['Add page to Cards', () => window.cards.fromPage(page), { icon: 'plus' }],
     text && ['Find all in book', () => rdr.search(text), { key: 'Ctrl+F' }],
     text && ['Bookmark with this note', () => rdr.bookmark(page, text.slice(0, 80)), { icon: 'mark' }],
     ['Go to page…', async () => rdr.goTo(Number(await ask('Go to page', String(page))) || page), { icon: 'hash' }],
@@ -477,7 +483,7 @@ document.addEventListener('paint-hits', paint);
 
 /* ---------- shortcuts ---------- */
 function help() {
-  const rows = [['Ctrl+F', 'Find and highlight all'], ['Enter / Shift+Enter', 'Next / previous match in a book'], ['Ctrl+click, Shift+click', 'Select several books'], ['Ctrl+A', 'Select all shown'], ['Enter, E', 'Open or edit the selected book'], ['Ctrl+U', 'Add PDFs'], ['F5', 'Refresh'], ['← → Home End', 'Turn pages'], ['+ −, Ctrl+scroll', 'Fit to width / fit to height'], ['B', 'Bookmark'], ['T', 'Show or hide the top bar'], ['N', 'Normal / dark pages'], ['Ctrl+B', 'Show or hide the library sidebar'], ['F', 'Focus mode'], ['H', 'History and open books'], ['[ ]', 'Switch between open books'], ['Right-click', 'Actions for what is under the pointer'], ['Drag', 'Books to the sidebar; PDFs from your computer']];
+  const rows = [['Ctrl+F', 'Find and highlight all'], ['Enter / Shift+Enter', 'Next / previous match in a book'], ['Ctrl+click, Shift+click', 'Select several books'], ['Ctrl+A', 'Select all shown'], ['Enter, E', 'Open or edit the selected book'], ['Ctrl+U', 'Add PDFs'], ['F5', 'Refresh'], ['← → Home End', 'Turn pages'], ...(window.desktop ? [['↑ ↓', 'Scroll (hold to glide)'], ['Space, Page Up/Down', 'Scroll one screen']] : []), ['+ −, Ctrl+scroll', 'Fit to width / fit to height'], ['B', 'Bookmark'], ['R, Alt+drag', 'Highlight a rectangle'], ['T', 'Show or hide the top bar'], ['N', 'Normal / dark pages'], ['Ctrl+B', 'Show or hide the library sidebar'], ['F', 'Focus mode'], ['H', 'History and open books'], ['[ ]', 'Switch between open books'], ['Right-click', 'Actions for what is under the pointer'], ['Drag', 'Books to the sidebar; PDFs from your computer']];
   const dialog = make('dialog', {}, make('form', { method: 'dialog' }, make('h2', { textContent: 'Shortcuts' }),
     ...rows.map(([k, v]) => make('div', { className: 'keyrow' }, make('span', { textContent: v }), make('kbd', { textContent: k }))),
     make('menu', {}, make('button', { textContent: 'Close' }))));

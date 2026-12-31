@@ -3,7 +3,7 @@ import { states } from './states.js';
 const lib = window.lib, api = window.api, ux = window.ux;
 const $ = (s) => document.querySelector(s);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.flat(Infinity).filter((k) => k != null && k !== false)); return n; };
-const count = (n) => `${n} ${n === 1 ? 'book' : 'books'}`;
+const count = (n) => `${n} ${n === 1 ? 'item' : 'items'}`;
 const toast = (text, action) => window.shelf.toast(text, action);
 let busy = false;
 
@@ -29,7 +29,7 @@ function moveLocal(from, to, ids) {
   if (to) lib.state[to] = [...lib.state[to], ...moved];
 }
 async function trash(ids, ask = true) {
-  if (!ids.length || (ask && !await window.sure(`Move ${count(ids.length)} to the Trash? The files go to the Drive trash too.`))) return false;
+  if (!ids.length || (ask && !await window.sure(`Move ${count(ids.length)} to the Trash? The files and their highlights go to the Drive trash too.`))) return false;
   const r = await run('Moving to Trash…', () => api.trash(ids, true));
   if (!r) return false;
   moveLocal('files', 'trash', r.done);
@@ -46,10 +46,11 @@ async function restore(ids) {
   return true;
 }
 async function purge(ids, ask = true) {
-  if (!ids.length || (ask && !await window.sure(`Delete ${count(ids.length)} forever? This also deletes the files from Google Drive and cannot be undone.`))) return false;
+  if (!ids.length || (ask && !await window.sure(`Delete ${count(ids.length)} forever? This also deletes the files and their highlights from Google Drive and cannot be undone.`))) return false;
   const r = await run('Deleting forever…', () => api.purge(ids));
   if (!r) return false;
   moveLocal('trash', null, r.done);
+  window.marks.forget(r.done);
   for (const id of r.done) lib.state.meta.books[id] = { tags: [], gone: true, updatedAt: Date.now() };
   api.saveMeta(lib.state.meta);
   lib.render();
@@ -143,7 +144,7 @@ for (const [id, key, fallback, min, max] of [['keepTrash', DAYS, 30, 1, 30], ['k
   $('#settingsBtn').addEventListener('click', show);
   input.onchange = async () => {
     const value = Math.min(max, Math.max(min, Number(input.value) || fallback));
-    if (key === DAYS && value < days() && !await window.sure(`Books that have been in the Trash for more than ${value} days will be deleted forever. Continue?`)) return show();
+    if (key === DAYS && value < days() && !await window.sure(`Books and documents that have been in the Trash for more than ${value} days will be deleted forever. Continue?`)) return show();
     localStorage.setItem(key, value);
     show();
     if (key === DAYS) { sweep(); lib.render(); } else window.pruneLogs();

@@ -35,8 +35,8 @@ if (window.desktop) {
   const press = (selector) => document.querySelector(selector)?.click();
   const setHome = (on) => library.classList.toggle('m-home', on);
   const actions = {
-    home() { press('#filters .navbtn'); setHome(true); draw(); main.scrollTop = 0; },
-    books() { press('#filters .navbtn'); setHome(false); main.scrollTop = 0; },
+    home() { press('#filters .navbtn[data-current]'); setHome(true); draw(); main.scrollTop = 0; },
+    books() { press('#filters .navbtn[data-current]'); setHome(false); main.scrollTop = 0; },
     browse() { library.classList.toggle('nav-open'); },
     add() { library.classList.remove('nav-open'); press('#upload'); },
     history() { setHome(false); if (library.dataset.page !== 'history') press('#historyBtn'); library.classList.remove('nav-open'); }

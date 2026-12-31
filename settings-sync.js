@@ -3,7 +3,7 @@
 // Per setting, the newest change wins. Sign-in, device name and caches stay on the device.
 (() => {
   const P = 'bookslibrary.', VIEWS = `${P}views`;
-  const KEYS = ['theme', 'zoom', 'view', 'flow', 'dimOn', 'dimLevel', 'bl_logs_pick', 'bl_logs_range', 'bl_logs_limit', `${P}autoDownload`, `${P}trashDays`,
+  const KEYS = ['theme', 'zoom', 'view', 'flow', 'dimOn', 'dimLevel', 'bl_logs_pick', 'bl_logs_range', 'bl_logs_limit', `${P}autoDownload`, `${P}trashDays`, `${P}hlNames`,
     // Where you are and how the screen is laid out.
     `${P}session`, 'sortBy', 'darkTheme', 'focus', 'spread', 'tabsHidden', 'sideHidden', 'sideOpen', 'sideTab'];
   const FIELDS = ['mode', 'filters', 'group', 'sort', 'dir', 'hidden', 'order', 'widths', 'closed', 'folded', 'tidy', 'gtd'];

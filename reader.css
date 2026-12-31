@@ -158,6 +158,8 @@
 
 /* Smooth zoom and scroll: a page's insides never force the rest to be laid out again. */
 #reader #pages .page { contain: strict; }
+/* sync.css pads the library screens' ".page"; on a book page that shrinks and shifts the picture under its text. */
+#reader #pages .page { padding: 0; }
 #reader #pages.zooming .textLayer { display: none; }
 
 /* Bookmarked page, made for reading in the dark: a dim amber edge and a small chip. Taps pass through. */
@@ -214,3 +216,25 @@
 /* Bookmark and highlight cards: chapter names wrap onto two lines instead of being cut off. */
 #reader#reader#reader :is(#bookmarks, #hlList) .bm-text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; text-align: left; line-height: 1.35; font-size: 13.5px; font-weight: 600; color: var(--text); }
 #reader#reader#reader #bookmarks .bm-text small { margin-top: 3px; }
+
+/* Desktop header: open books on top, then navigation, the book's name, and tools grouped by purpose.
+   Phone and iPad (html.pv) keep their own Preview-style bars. */
+.htools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+html:not(.pv) #reader#reader:not(.focus) > header { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr) minmax(max-content, 1fr); align-items: center; gap: 0 12px; min-height: 0; padding: 0 12px; background: #0c0d10; border-bottom: 1px solid var(--edge); }
+html:not(.pv) #reader#reader > header > #openTabs:not([hidden]) { grid-area: 1 / 1 / 2 / -1; margin: 0 -12px; padding: 6px 12px; border: 0; border-bottom: 1px solid #ffffff0d; background: #07080a; }
+html:not(.pv) #reader#reader > header #openTabs .otab button.go { min-height: 36px; }
+html:not(.pv) #reader#reader > header #openTabs .mini { width: 19px; height: 26px; }
+html:not(.pv) #reader#reader > header > .hgroup { grid-area: 2 / 1; justify-self: start; }
+html:not(.pv) #reader#reader > header > .rtitle { display: block; grid-area: 2 / 2; margin: 0; text-align: center; }
+html:not(.pv) #reader#reader > header > .htools { grid-area: 2 / 3; }
+html:not(.pv) #reader#reader > header .hgroup { gap: 2px; margin: 8px 0; padding: 3px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); }
+html:not(.pv) #reader#reader > header .hgroup .rbtn:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-width: 34px; height: 32px; min-height: 32px; padding: 0 9px; border-radius: 9px; font-size: 18px; }
+html:not(.pv) #reader#reader > header .rbtn::after { font-size: 12.5px; font-weight: 500; color: #c3c7d0; }
+@media (min-width: 1150px) {
+  html:not(.pv) #areaBtn::after { content: 'Snip'; }
+  html:not(.pv) #bookmark::after { content: 'Bookmark'; }
+  html:not(.pv) #headSearch::after { content: 'Search'; }
+  html:not(.pv) #reader .htools .history-btn::after { content: 'History'; }
+  html:not(.pv) #viewBtn::after { content: 'View'; }
+}
+@media (max-width: 600px) { html:not(.pv) #reader#reader > header > .rtitle { visibility: hidden; } .htools { gap: 4px; } }

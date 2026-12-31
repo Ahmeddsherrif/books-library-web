@@ -1,0 +1,21 @@
+/* Cards use the Highlights list styles (highlights.css); only the editor and flip review are their own. */
+:is(.cd-editor footer, .cd-preview) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cd-editor button.cd-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; width: auto; height: 34px; min-height: 34px; margin: 0; padding: 0 12px; border: 1px solid #ffffff14; border-radius: 10px; background: #ffffff08; box-shadow: none; color: var(--text); font-size: 13px; font-weight: 600; }
+.cd-editor button.cd-btn:hover { background: #ffffff12; }
+.cd-editor button.cd-btn.primary { border-color: transparent; background: var(--accent); color: #05231d; }
+.cd-btn span:empty { display: none; }
+.cd-editor { box-sizing: border-box; width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 20px; overflow-y: auto; border: 1px solid #ffffff14; border-radius: 20px; background: #111318; color: var(--text); }
+.cd-editor[open] { display: flex; flex-direction: column; gap: 10px; }
+.cd-editor::backdrop { background: #000b; }
+.cd-editor h3 { margin: 0; }
+.cd-editor :is(input, textarea) { box-sizing: border-box; width: 100%; margin: 0; padding: 10px 12px; border: 1px solid #ffffff14; border-radius: 10px; background: #0a0b0e; color: var(--text); font: inherit; }
+.cd-editor textarea { flex: none; resize: vertical; }
+.cd-editor .cd-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.cd-editor footer { justify-content: flex-end; margin: 0; padding: 0; border: 0; background: none; }
+.cd-preview img { max-width: 100%; max-height: 220px; border-radius: 10px; }
+.cd-review .hl-slide h4 { margin: 0 0 12px; font-size: 18px; }
+.cd-review .hl-slide blockquote { white-space: pre-wrap; }
+.cd-review .hl-slide blockquote::before { content: none; }
+.cd-review .hl-slide img.cd-shot { max-height: 46vh; object-fit: contain; }
+.cd-review .hl-source { border: 0; }
+#cardsPage .hl-row > strong { display: block; margin: 4px 0; }

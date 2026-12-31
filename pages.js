@@ -2,7 +2,7 @@
 const lib = window.lib, api = window.api;
 const $ = (s) => document.querySelector(s);
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.flat(Infinity).filter((k) => k || k === 0)); return n; };
-const PAGES = { history: '#historyPage', sync: '#syncPanel', highlights: '#highlightsPage' };
+const PAGES = { history: '#historyPage', sync: '#syncPanel', highlights: '#highlightsPage', cards: '#cardsPage' };
 let current = '';
 
 const view = h('div', { id: 'historyPage', className: 'page', hidden: true });
@@ -20,14 +20,16 @@ function set(name) {
   button.classList.toggle('on', name === 'history');
   $('#syncBtn')?.classList.toggle('on', name === 'sync');
   $('#highlightsBtn')?.classList.toggle('on', name === 'highlights');
+  $('#cardsBtn')?.classList.toggle('on', name === 'cards');
   title();
   if (name === 'sync') dispatchEvent(new Event('transfers-open'));
 }
 // The top bar names the page, as on every other screen.
-const TITLES = { history: ['Reading history', ''], sync: ['Transfers', ''], highlights: ['Highlights', ''] };
+const TITLES = { history: ['Reading history', ''], sync: ['Transfers', ''], highlights: ['Highlights', ''], cards: ['Cards', ''] };
 function title() {
   if (!TITLES[current]) return;
   if (current === 'highlights') { $('#viewTitle').textContent = 'Highlights'; return; } // its page writes the count
+  if (current === 'cards') { $('#viewTitle').textContent = 'Cards'; return; } // its page writes the count
   if (current === 'sync') { $('#viewTitle').textContent = 'Transfers'; return; } // its page writes the count
   [$('#viewTitle').textContent, $('#viewSub').textContent] = TITLES[current];
   if (current === 'history') $('#viewSub').textContent = historyCount;

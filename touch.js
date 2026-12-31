@@ -1,6 +1,6 @@
 (() => {
 // iPad and phone: hold = right-click menu, hold then move = drag, and no Safari zoom.
-const HOLD = '[data-id].card, [data-id].hero, #views [data-id], #categories .navbtn, #tags .navbtn, #statuses .navbtn, #filters .navbtn, #thumbs [data-thumb], #bookmarks li, #outline li';
+const HOLD = '[data-id].card, [data-id].hero, #views [data-id], #categories .navbtn, #tags .navbtn, #statuses .navbtn, #filters .navbtn, #thumbs [data-thumb], #bookmarks li, #outline li, #highlightsPage .hl-card:not(.editing), #cardsPage .hl-card, #hlList li[data-page], .hl-slide';
 const stop = (e) => e.preventDefault();
 for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, stop, { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });

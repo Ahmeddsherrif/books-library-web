@@ -37,6 +37,7 @@ function merge(keep, others) {
   for (const field of ['author', 'category']) { const v = !b[field] && others.find((o) => o.book[field])?.book[field]; if (v) changes[field] = v; }
   const status = b.status === 'unread' && others.find((o) => o.book.status !== 'unread')?.book.status;
   if (status) changes.status = status;
+  if (changes.highlights) { window.marks.set(keep.id, changes.highlights); delete changes.highlights; }
   if (Object.keys(changes).length) lib.update(keep.id, changes);
 }
 const checked = (r) => { if (r.failed.length) throw new Error(`${plural(r.failed.length, 'copy')} could not be changed: ${r.failed[0].error}`); };

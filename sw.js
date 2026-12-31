@@ -1,7 +1,7 @@
 // The app works fully offline: its files are saved on install. Books themselves live in IndexedDB.
-const SHELL = 'bookslibrary-shell-828dab63b6ea';
+const SHELL = 'bookslibrary-shell-1485b2c4be37';
 const LIB = 'bookslibrary-pdfjs-6.5.438';
-const APP = ['./', 'resume.js', 'dialogs.js', 'index.html', 'touch.js', 'dragout.js', 'style.css', 'calm.css', 'mobile.css', 'mobile.js', 'preview.js', 'preview.css', 'shelf.css', 'library.css', 'sidebar.css', 'toolbar.css', 'reader.css', 'highlights.css', 'stats.css', 'stats.js', 'library.js', 'states.js', 'dropdown.js', 'manager.js', 'xlsx.js', 'mirror.js', 'filters.js', 'bulk.js', 'pages.js', 'logs.css', 'app.js', 'reader.js', 'highlights.js', 'highlights-page.js', 'api.js', 'sync.js', 'sync.css', 'duplicates.js', 'ux.js', 'shelf.js', 'device.js', 'settings-sync.js', 'log-host.js', 'logs.js',
+const APP = ['./', 'resume.js', 'dialogs.js', 'index.html', 'touch.js', 'dragout.js', 'style.css', 'calm.css', 'mobile.css', 'mobile.js', 'preview.js', 'preview.css', 'shelf.css', 'library.css', 'sidebar.css', 'toolbar.css', 'reader.css', 'highlights.css', 'stats.css', 'stats.js', 'library.js', 'states.js', 'dropdown.js', 'manager.js', 'xlsx.js', 'mirror.js', 'filters.js', 'bulk.js', 'pages.js', 'logs.css', 'app.js', 'reader.js', 'highlights.js', 'highlights-page.js', 'cards.js', 'cards.css', 'hl-files.js', 'listview.js', 'marks.js', 'api.js', 'sync.js', 'sync.css', 'duplicates.js', 'ux.js', 'shelf.js', 'device.js', 'settings-sync.js', 'log-host.js', 'logs.js',
   'manifest.webmanifest', 'assets/icon.png'];
 const CORE = ['pdfjs/legacy/build/pdf.mjs', 'pdfjs/legacy/build/pdf.worker.mjs', 'pdfjs/legacy/web/pdf_viewer.css'];
 

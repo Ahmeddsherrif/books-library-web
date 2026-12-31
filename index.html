@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="mobile.css">
   <link rel="stylesheet" href="preview.css">
   <link rel="stylesheet" href="highlights.css">
+  <link rel="stylesheet" href="cards.css">
   <link rel="icon" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -161,12 +162,18 @@
       </div>
       <nav id="openTabs" aria-label="Open books"></nav>
       <div class="rtitle"><strong id="bookTitle"></strong><small id="readInfo"></small></div>
-      <div class="hgroup">
+      <div class="htools">
+        <div class="hgroup" role="group" aria-label="Mark this page">
         <button id="bookmark" class="rbtn" title="Bookmark this page (B)" aria-label="Bookmark this page">☆</button>
+        </div>
+        <div class="hgroup" role="group" aria-label="Find">
+          <button id="headSearch" class="rbtn" title="Search in book" aria-label="Search in book"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4"/></svg></button>
         <button class="rbtn history-btn" title="Reading history (H)" aria-label="Reading history"></button>
-        <span class="hsep" aria-hidden="true"></span>
+        </div>
+        <div class="hgroup" role="group" aria-label="Display">
         <button id="viewBtn" class="rbtn" title="View options" aria-label="View options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"/></svg></button>
         <button hidden id="modeBtn" class="rbtn" title="Switch normal / dark pages (N)" aria-label="Switch between normal and dark pages"><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 019.500 4a8 8 0 1010.500 10.500z"/></svg></button>
+        </div>
       </div>
       <div id="viewMenu" role="group" aria-label="View options" hidden>
         <section>
@@ -297,9 +304,9 @@
           <ul class="tree">
             <li class="root"><span class="fi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg></span><span><b>[App Script] Books Library - DO NOT RENAME</b><small>Keep this name</small></span></li>
             <li class="child"><span class="fi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span><span><b>library.json and index.json</b><small>Reading states and details</small></span></li>
-            <li class="child"><span class="fi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5-1 3 15-3.5 1z"/></svg></span><span><b>Materials</b><small>All your PDFs</small></span></li>
+            <li class="child"><span class="fi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 5l3.5-1 3 15-3.5 1z"/></svg></span><span><b>Books, Documents, Highlights</b><small>PDFs and highlights, kept apart by kind</small></span></li>
           </ul>
-          <p class="note">Change reading states in the app or in index.json. Files never move between folders.</p>
+          <p class="note">Change reading states in the app or in index.json. Files move only between Books and Documents.</p>
         </section>
         <section data-pane="reading" hidden>
           <div class="shead"><h3>Reading</h3><p>How pages look while you read.</p></div>
@@ -321,7 +328,7 @@
           <h4>Library</h4>
           <div class="scard"><dl><dt>Search the library</dt><dd><kbd>/</kbd></dd><dt>Select all shown</dt><dd><kbd>Ctrl</kbd><kbd>A</kbd></dd><dt>Add PDFs</dt><dd><kbd>Ctrl</kbd><kbd>U</kbd></dd><dt>Refresh</dt><dd><kbd>F5</kbd></dd></dl></div>
           <h4>Reader</h4>
-          <div class="scard"><dl><dt>Find in the book</dt><dd><kbd>Ctrl</kbd><kbd>F</kbd></dd><dt>Bookmark the page</dt><dd><kbd>B</kbd></dd><dt>Focus mode</dt><dd><kbd>F</kbd></dd><dt>Reading history</dt><dd><kbd>H</kbd></dd></dl></div>
+          <div class="scard"><dl><dt>Turn pages</dt><dd><kbd>←</kbd><kbd>→</kbd></dd><dt>Scroll (hold to glide)</dt><dd><kbd>↑</kbd><kbd>↓</kbd></dd><dt>Scroll one screen</dt><dd><kbd>Space</kbd><kbd>PgUp</kbd><kbd>PgDn</kbd></dd><dt>First or last page</dt><dd><kbd>Home</kbd><kbd>End</kbd></dd><dt>Find in the book</dt><dd><kbd>Ctrl</kbd><kbd>F</kbd></dd><dt>Bookmark the page</dt><dd><kbd>B</kbd></dd><dt>Focus mode</dt><dd><kbd>F</kbd></dd><dt>Reading history</dt><dd><kbd>H</kbd></dd></dl></div>
           <h4>General</h4>
           <div class="scard"><dl><dt>Leave full screen or close a panel</dt><dd><kbd>Esc</kbd></dd></dl></div>
         </section>

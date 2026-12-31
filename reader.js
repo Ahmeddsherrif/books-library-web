@@ -427,6 +427,7 @@ async function drawPage(div) {
 
 function goTo(n, record = true) {
   if (!doc || !Number.isFinite(n)) return;
+  stopKeys();
   const page = Math.min(Math.max(Math.round(n), 1), doc.numPages);
   const div = container.querySelector(`[data-page="${page}"]`);
   if (!div) return;
@@ -986,11 +987,55 @@ $('#theme').onchange = (e) => {
   container.dataset.theme = e.target.value;
   localStorage.setItem('theme', e.target.value);
 };
+// Keyboard scrolling: presses add up into one eased movement, so a held arrow glides instead of stuttering.
+let keyGoal = 0, keyAt = 0, keyFrame = 0;
+function stopKeys() {
+  cancelAnimationFrame(keyFrame);
+  keyFrame = 0;
+  container.style.scrollSnapType = '';
+}
+for (const type of ['wheel', 'pointerdown', 'touchstart']) container.addEventListener(type, stopKeys, { passive: true });
+function keyStep() {
+  keyAt += (keyGoal - keyAt) * 0.25;
+  const done_ = Math.abs(keyGoal - keyAt) < 1;
+  container.scrollTo({ top: done_ ? keyGoal : keyAt, behavior: 'instant' });
+  if (done_) stopKeys(); else keyFrame = requestAnimationFrame(keyStep);
+}
+function scrollByKey(amount) {
+  // Snap mode with whole pages on screen: one press moves one row, like the wheel.
+  const page = container.querySelector(`[data-page="${current}"]`);
+  if (container.classList.contains('snap') && page && page.offsetHeight <= container.clientHeight) {
+    goTo(current + Math.sign(amount) * columns());
+    return;
+  }
+  const max = container.scrollHeight - container.clientHeight;
+  if (!keyFrame) keyAt = keyGoal = container.scrollTop;
+  keyGoal = Math.min(Math.max(keyGoal + amount, 0), max);
+  if (calm.matches) { stopKeys(); container.scrollTo({ top: keyGoal, behavior: 'instant' }); return; }
+  container.style.scrollSnapType = 'none';
+  if (!keyFrame) keyFrame = requestAnimationFrame(keyStep);
+}
+
 window.addEventListener('keydown', (e) => {
-  if (!doc || e.target.matches('input, select')) return;
-  if (e.key === 'ArrowRight') goTo(current + columns());
-  else if (e.key === 'ArrowLeft') goTo(current - columns());
-  else if (e.key === 'b' && !e.ctrlKey && !e.metaKey) toggleBookmark();
+  if (!doc || $('#reader').hidden || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.querySelector('dialog[open], .dd, .ctx')) return; // a menu or dialog owns the keys
+  // Text boxes keep their keys. A focused slider or button does not take the arrows away from the book.
+  if (e.target.matches('input:not([type=range], [type=checkbox], [type=radio]), textarea, [contenteditable="true"]')) return;
+  if (!window.desktop && e.target.matches('input, select')) return;
+  if (e.key === 'b') return void toggleBookmark();
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    stopKeys();
+    goTo(current + (e.key === 'ArrowRight' ? columns() : -columns()));
+    return;
+  }
+  if (!window.desktop) return;
+  const line = Math.max(60, container.clientHeight * 0.12), screen = container.clientHeight * 0.9;
+  let amount = { ArrowDown: line, ArrowUp: -line, PageDown: screen, PageUp: -screen }[e.key];
+  if (e.key === ' ' && !e.target.matches('button, a, summary, input, select')) amount = e.shiftKey ? -screen : screen;
+  if (!amount) return;
+  e.preventDefault();
+  scrollByKey(amount);
 });
 
 window.reader = {

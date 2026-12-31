@@ -32,7 +32,7 @@
     } catch { window.log('WARN', 'sync', `${action}: network error`); throw new Error('Network error. Check your connection and the web app link.'); }
     let data;
     try { data = JSON.parse(text); } catch { throw new Error('Apps Script returned a web page. Use the /exec link and set access to "Anyone".'); }
-    window.log(data.error ? 'WARN' : 'INFO', /^(range|upchunk|delta|books|settings)$/.test(action) ? 'ping' : 'audit', `${action} · ${Date.now() - started} ms${data.error ? ` · ${data.error}` : ''}`);
+    window.log(data.error ? 'WARN' : 'INFO', /^(range|upchunk|delta|books|settings|marks|hlimg|hlget)$/.test(action) ? 'ping' : 'audit', `${action} · ${Date.now() - started} ms${data.error ? ` · ${data.error}` : ''}`);
     if (data.mfa) await saveConnection({ tok: '' });
     if (data.error) throw new Error(data.error);
     return data;
@@ -57,7 +57,7 @@
   }
 
   // A record is synced field by field. Path "key" is a value; "key:item" one entry of a list or map; "key:*" the list order.
-  const LISTS = { highlights: (x) => x.id, tags: (x) => x, list: (x) => x, bookmarks: (x) => x.page, trail: (x) => x.page, sessions: (x) => `${x[0]}|${x[3]}`, labels: (x) => x.name, states: (x) => x.id, fields: (x) => x.key || x.id || x.name };
+  const LISTS = { tags: (x) => x, list: (x) => x, bookmarks: (x) => x.page, trail: (x) => x.page, sessions: (x) => `${x[0]}|${x[3]}`, labels: (x) => x.name, states: (x) => x.id, fields: (x) => x.key || x.id || x.name };
   const ORDERED = ['tags', 'list', 'labels', 'states', 'fields'], MAPS = ['props', 'days'];
   const DEFAULTS = { author: '', category: '', status: 'unread', favorite: false, page: 1, pos: 0, pages: 0, lastOpened: 0, named: false };
   function flatten(id, rec) {
@@ -252,7 +252,7 @@
         for (const [path, entry] of Object.entries(fields)) if (same(pending[id]?.[path], entry)) delete pending[id][path];
         if (pending[id] && !Object.keys(pending[id]).length) delete pending[id];
       }
-      for (const [id, path, value, t] of r.changes || []) put(meta, id, path, value, t);
+      for (const [id, path, value, t] of r.changes || []) if (!path.startsWith('highlights')) put(meta, id, path, value, t);
       // Edits made while the request was in flight stay on top.
       for (const [id, fields] of Object.entries(pending)) for (const [path, [value, t]] of Object.entries(fields)) put(meta, id, path, value, t);
       // Cursor last: if the app dies here, the same changes are simply fetched again.
@@ -309,6 +309,7 @@
     clearTimeout(timer);
     ['meta', 'files', 'dirty', 'cursor', 'session', 'renames', 'queue', 'activity', 'settingsDirty', 'settingsRev', 'settingsJoined', 'downloadHeld', 'downloadsPaused'].forEach((k) => localStorage.removeItem(P + k));
     await store('clear');
+    emit('account-cleared');
   }
 
   const toBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -605,6 +606,8 @@
     const items = Object.entries(dirty()).map(([id, fields]) => ({ id, name: meta.books[id]?.title || (id.startsWith('_') ? 'Library' : read('files', { files: [] }).files.find((f) => f.id === id)?.name || 'Book'),
       what: [...new Set(Object.keys(fields).map((p) => WORDS[p.split(':')[0]] || 'details'))] }));
     for (const [id, name] of Object.entries(names)) items.push({ id, name, what: ['new name'] });
+    const marked = window.marks?.count();
+    if (marked) items.push({ id: '_marks', name: 'Highlights', what: [`${marked} changed`] });
     const settings = Object.keys(read('settingsDirty', {})).length;
     if (settings) items.push({ id: '_settings', name: 'Settings', what: [`${settings} changed`] });
     return { items, retryAt };
@@ -614,7 +617,31 @@
     emit('sync-now');
     return pushMeta();
   }
+  // Highlights now live in their own store (marks.js): hands over what the library record still holds.
+  function takeLegacy() {
+    const meta = localMeta(), queue_ = dirty(), books = {}, pend = {};
+    let found = false;
+    for (const [id, rec] of Object.entries(meta.books)) if (rec.highlights) { books[id] = rec.highlights; found = true; }
+    for (const [id, fields] of Object.entries(queue_)) for (const [path, [, t]] of Object.entries(fields)) {
+      if (!path.startsWith('highlights:')) continue;
+      (pend[id] ||= {})[path.slice(11)] = t;
+      found = true;
+    }
+    return { found, books, dirty: pend, commit() {
+      const m = localMeta(), q = dirty();
+      for (const rec of Object.values(m.books)) delete rec.highlights;
+      for (const [id, fields] of Object.entries(q)) {
+        for (const path of Object.keys(fields)) if (path.startsWith('highlights')) delete fields[path];
+        if (!Object.keys(fields).length) delete q[id];
+      }
+      write('meta', m);
+      write('dirty', q);
+    } };
+  }
   window.api = {
+    rpc: call,
+    kv: store,
+    takeLegacy,
     pending,
     syncNow,
     coverNow: (id) => covers.get(id),
@@ -660,7 +687,7 @@
       const old = await connection();
       if (!pass && !old.pass) throw new Error('Enter the password.');
       if (old.url && old.url !== url) {
-        if (waiting() && !await window.sure('Some changes are not synced yet and will be lost. Continue?')) throw new Error('Kept the current connection.');
+        if ((waiting() || window.marks?.waiting()) && !await window.sure('Some changes are not synced yet and will be lost. Continue?')) throw new Error('Kept the current connection.');
         await clearData();
       }
       await saveConnection({ url, pass: pass || old.pass, tok: old.url === url ? old.tok : '' });
@@ -675,7 +702,8 @@
     },
     signOut: async () => {
       await pushMeta();
-      if (waiting() && !await window.sure('Some changes are not synced yet and will be lost. Sign out anyway?')) throw new Error('Not signed out. Your changes are still on this device.');
+      await window.marks?.sync();
+      if ((waiting() || window.marks?.waiting()) && !await window.sure('Some changes are not synced yet and will be lost. Sign out anyway?')) throw new Error('Not signed out. Your changes are still on this device.');
       if ((await connection()).tok) await call('mfarevoke').catch(() => {});
       await saveConnection({ url: '', pass: '', tok: '' });
       await clearData();
@@ -711,10 +739,11 @@
       for (const [id, v] of Object.entries(meta.books)) {
         const before = next.books[id];
         if (before && before.updatedAt === v.updatedAt) continue;
-        const diff = changes(id, before, v);
+        const { highlights: _, ...plain } = v;
+        const diff = changes(id, before, plain);
         if (Object.keys(diff).some((p) => !/^(pos$|page$|days:|sessions:)/.test(p))) eager = true;
         queue(pending, id, diff);
-        next.books[id] = v;
+        next.books[id] = plain;
       }
       if (meta.categoriesAt && meta.categoriesAt !== next.categoriesAt) {
         queue(pending, '_categories', changes('_categories', { list: next.categories }, { list: meta.categories }));
